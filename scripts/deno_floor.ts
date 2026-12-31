@@ -5,6 +5,8 @@
 // Usage: scripts/deno_floor.ts [--check]
 //   (no flag)  Tests the recorded floor and the versions next to it, moving
 //              the floor up or down as needed. Needs a fresh `just build`.
+//              Versions that cannot be run are skipped, and the floor only
+//              moves up while the tests pass on the Deno running this script.
 //   --check    Writes nothing, and fails when the README badge differs from
 //              runtime.toml.
 //
@@ -32,6 +34,7 @@ const PROBE_PATHS = [
   "build/packages",
 ];
 const PROBE_TIMEOUT_SECS = 120;
+const FAILURE_OUTPUT_LINES = 15;
 
 const RECORDED_FLOOR = /^deno *= *"([^"]*)"/m;
 const BADGE_LINE = /^\[!\[Deno >= .*$/m;
@@ -118,35 +121,60 @@ async function prepareProbeCopy() {
   await Deno.writeTextFile(join(PROBE_DIR, "deno.json"), '{ "lock": false }\n');
 }
 
-/**
- * Whether the tests pass on one Deno version. Throws when that version cannot
- * be run, since that says nothing about the floor.
- */
-async function testsPass(version: string): Promise<boolean> {
-  const tool = `deno@${version}`;
-  const installed = await run(["mise", "install", tool]);
+function miseExec(version: string): string[] {
+  return ["mise", "exec", `deno@${version}`, "--"];
+}
+
+/** Why mise cannot run a Deno version, or `undefined` when it can. */
+async function unrunnable(version: string) {
+  const installed = await run(["mise", "install", `deno@${version}`]);
   if (!installed.success) {
-    throw new Error(`Could not install ${tool}:\n${installed.combined}`);
+    return { reason: "could not install", output: installed.combined };
   }
 
-  const exec = ["mise", "exec", tool, "--"];
   const active = await run(
-    [...exec, "deno", "eval", "console.log(Deno.version.deno)"],
+    [...miseExec(version), "deno", "eval", "console.log(Deno.version.deno)"],
     { cwd: PROBE_DIR },
   );
-  if (active.stdout.trim() !== version) {
-    throw new Error(
-      `Asked mise for ${tool}, but it ran Deno ${active.stdout.trim()}`,
-    );
+  const reported = active.stdout.trim();
+  if (reported === version) return undefined;
+  return {
+    reason: reported ? `reports ${reported}` : "could not run",
+    output: active.combined,
+  };
+}
+
+/**
+ * Whether the tests pass on one Deno version. A version that cannot be run says
+ * nothing about the floor, so it gives `undefined`, or throws when `required`.
+ */
+async function testsPass(
+  version: string,
+  { required = false, outputLines = FAILURE_OUTPUT_LINES } = {},
+): Promise<boolean | undefined> {
+  const problem = await unrunnable(version);
+  if (problem) {
+    if (required) {
+      throw new Error(
+        `Cannot run Deno ${version}: ${problem.reason}\n${problem.output}`,
+      );
+    }
+    console.log(`  ${version.padEnd(8)} skipped (${problem.reason})`);
+    return undefined;
   }
 
   const limit = timeout ? [timeout, String(PROBE_TIMEOUT_SECS)] : [];
-  const tests = await run([...limit, ...exec, "gleam", "test"], {
-    cwd: PROBE_DIR,
-  });
-  const passed = tests.success &&
-    PASSING_SUMMARY.test(stripVTControlCharacters(tests.combined));
+  const tests = await run(
+    [...limit, ...miseExec(version), "gleam", "test"],
+    { cwd: PROBE_DIR },
+  );
+  const output = stripVTControlCharacters(tests.combined);
+  const passed = tests.success && PASSING_SUMMARY.test(output);
   console.log(`  ${version.padEnd(8)} ${passed ? "pass" : "fail"}`);
+  if (!passed) {
+    const lastLines = output.trimEnd().split("\n").slice(-outputLines);
+    console.log(lastLines.map((line) => `    ${line}`).join("\n"));
+  }
   return passed;
 }
 
@@ -156,7 +184,16 @@ async function measureFloor(recorded: string): Promise<string> {
   const start = versions.indexOf(recorded);
   if (start < 0) throw new Error(`mise lists no stable Deno ${recorded}`);
 
-  if (!(await testsPass(recorded))) {
+  if (!(await testsPass(recorded, { required: true }))) {
+    // Tests that fail for another reason would push the floor up past it.
+    const running = Deno.version.deno;
+    const options = { required: true, outputLines: Infinity };
+    if (!(await testsPass(running, options))) {
+      throw new Error(
+        `The tests also fail on Deno ${running}, which runs this script ` +
+          `(pinned in .tool-versions), so the floor is not moved`,
+      );
+    }
     for (const version of versions.slice(start + 1)) {
       // Test runs share fixed ports, so they cannot overlap.
       // deno-lint-ignore no-await-in-loop
@@ -169,8 +206,9 @@ async function measureFloor(recorded: string): Promise<string> {
   for (const version of versions.slice(0, start).toReversed()) {
     // Test runs share fixed ports, so they cannot overlap.
     // deno-lint-ignore no-await-in-loop
-    if (!(await testsPass(version))) break;
-    floor = version;
+    const passed = await testsPass(version);
+    if (passed === false) break;
+    if (passed) floor = version;
   }
   return floor;
 }
