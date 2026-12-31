@@ -19,7 +19,8 @@ test:
   gleam test
 
 check:
-  deno check --all 'src/**/*.ts'
+  deno check --all 'src/**/*.ts' 'scripts/**/*.ts'
+  deno lint
 
 format:
   deno fmt -q
@@ -27,6 +28,14 @@ format:
 
 docs:
   gleam docs build
+
+# Measures the minimum Deno version, updating runtime.toml and the README badge.
+floors: build
+  deno run -A scripts/deno_floor.ts
+
+# Everything CI and a release require to pass.
+gate: clean build check test docs
+  deno run -A scripts/deno_floor.ts --check
 
 watch +recipes:
   watchexec --no-meta -c -e gleam,mjs,ts,md,json -- just {{recipes}}

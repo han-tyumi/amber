@@ -2,23 +2,34 @@
 versioned_files = ["gleam.toml"]
 changelog = "CHANGELOG.md"
 
+# Knope Bot keeps a release PR open from `knope/release`; merging it tags and
+# creates the GitHub release, which triggers the `release` workflow to publish.
+# The squash commit is the PR title, so it matches the local workflow's release
+# commit below.
+[bot.releases]
+enabled = true
+pull_request.title = "chore: prepare release $version"
+
+# Releases from a local checkout instead of through the bot.
 [[workflows]]
 name = "release"
 
 [[workflows.steps]]
 type = "Command"
-command = "just clean build check test"
+command = '[ "$(git branch --show-current)" = "main" ] || { echo "Must be on main" >&2; exit 1; }'
+shell = true
+
+[[workflows.steps]]
+type = "Command"
+command = '[ -z "$(git status --porcelain)" ] || { git status --short; echo "Working tree is dirty" >&2; exit 1; }'
+shell = true
+
+[[workflows.steps]]
+type = "Command"
+command = "just gate"
 
 [[workflows.steps]]
 type = "PrepareRelease"
-
-[[workflows.steps]]
-type = "Command"
-command = "deno run -A scripts/note_deno_version.ts"
-
-[[workflows.steps]]
-type = "Command"
-command = "git add CHANGELOG.md"
 
 [[workflows.steps]]
 type = "Command"

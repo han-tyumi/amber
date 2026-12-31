@@ -1,0 +1,5 @@
+# The oldest Deno on which `gleam test` passes. `scripts/deno_floor.ts`
+# measures it and copies it into the README badge; run `just floors`.
+
+[floors]
+deno = "2.2.10"
