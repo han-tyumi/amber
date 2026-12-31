@@ -75,7 +75,8 @@ Parts of the current API do not follow the pages below:
 
 - Options are lists of `*Option` variants rather than builders.
 - Many functions have a `_with` twin.
-- Most `*_option` modules have a single consumer.
+- Some types, such as the DNS records, sit in a module of their own with one
+  consumer.
 - Many public items have no doc comment, and modules have no `////` comment.
 - Several `fs_file` functions, and `child_process.ref` and
   `child_process.unref`, change the object and return it.
@@ -84,6 +85,9 @@ Parts of the current API do not follow the pages below:
   `add_signal_listener` labels its event handler.
 - Times are gossamer `Date` values or `Int` seconds rather than Gleam time
   types.
+- Promises are gossamer's rather than `gleam_javascript`'s. New bindings keep
+  this one: see
+  [API mapping](docs/contributing/api-mapping.md#gleam-types-first).
 
 New and reworked bindings follow the pages. A function that joins an existing
 family, such as the async twin of a `_sync` function, follows its family until

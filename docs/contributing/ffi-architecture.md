@@ -39,10 +39,11 @@ export const link_sync: typeof $deno.link_sync = (oldpath, newpath) => {
 For a call that returns a promise, use `fromPromise`. It only sees rejections.
 The call itself runs before `fromPromise` does, so a synchronous throw escapes
 it. Where the API can throw synchronously, make the call inside an `async`
-function so the throw becomes a rejection:
+function so the throw becomes a rejection. `Command.output` is one: it throws
+when `stdin` is piped.
 
 ```ts
-return fromPromise((async () => await Deno.resolveDns(query, type))());
+return fromPromise((async () => await command.output())());
 ```
 
 [Throw detection](./throw-detection.md) says which calls need a `Result`.
@@ -84,11 +85,16 @@ Shared helpers for Gleam's standard types are in `src/utils/`:
    a `.ffi.mjs` beside it. The `.ffi.mjs` files are generated and ignored by
    git.
 2. `gleam build` compiles the Gleam into `build/`.
-3. `patch/` is copied over `build/`, adding the type declarations that let
-   TypeScript read the generated modules.
+3. `patch/` is copied over `build/`. It replaces each package's generated
+   `gleam.d.mts`, which TypeScript otherwise rejects for duplicate exports.
 
-`just check` and `just test` need a build first: `$/` imports resolve into
-`build/`.
+A new dependency whose modules the FFI imports needs its own
+`patch/dev/javascript/<package>/gleam.d.mts`, with the same one line as the
+others.
+
+`just check` and `just test` need a build first: `just check` reads `build/`
+through `$/` imports, and `just test` loads the `.ffi.mjs` bundles the build
+writes.
 
 ## Import aliases
 

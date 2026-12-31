@@ -60,5 +60,8 @@ would be opaque builders.
 
 ## Placement
 
-The builder type and its setters live in the module that consumes them. See
-[Module organization](./module-organization.md).
+Options for a top-level `amber` function live in a module named for that
+function, without `_sync`, such as `amber/write_file`: `amber` cannot hold two
+`new` functions. Functions of one family, such as `resolve_dns` and its
+variants, share one. A builder for a function in any other module lives in that
+module. See [Module organization](./module-organization.md).

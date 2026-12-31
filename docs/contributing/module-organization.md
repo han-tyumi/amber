@@ -11,13 +11,16 @@ the options only one function takes, goes beside that function.
 Split a type into its own module only when:
 
 - two or more unrelated modules share it,
-- it has a meaningful API of its own, or
+- it has a meaningful API of its own,
+- it holds the options of a top-level `amber` function (see
+  [Builder patterns](./builder-patterns.md#placement)), or
 - leaving it in place would make an import cycle.
 
 `amber/net_addr` is a justified split: listeners, connections and the server all
-use it. Many of amber's other one-type modules, most of the `*_option` ones
-among them, have a single consumer. They are not a pattern to copy. See
-[Existing code](../../CONTRIBUTING.md#existing-code).
+use it. So is `amber/write_file`, which holds the options of a top-level
+function. Some of amber's other one-type modules, such as `amber/mx_record`,
+have a single consumer and none of these reasons. They are not a pattern to
+copy. See [Existing code](../../CONTRIBUTING.md#existing-code).
 
 ## Submodules
 

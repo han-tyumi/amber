@@ -1,8 +1,10 @@
 # Throw Detection
 
-Anything that can throw or reject returns a `Result`, converted at the FFI
-boundary. There are no unsafe variants. A missed throw crashes the caller's
-program through a signature that promised it could not fail.
+Nothing that can throw or reject reaches the caller unhandled. Most calls return
+a `Result`, converted at the FFI boundary;
+[Choosing the signature](#choosing-the-signature) gives the three exceptions.
+There are no unsafe variants. A missed throw crashes the caller's program
+through a signature that promised it could not fail.
 
 ## Why it is hard
 
