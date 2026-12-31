@@ -68,3 +68,10 @@ just
 ```sh
 just watch build test
 ```
+
+Before opening a pull request, run the same checks as CI: a clean build, type
+checks, lint and tests.
+
+```sh
+just gate
+```

@@ -16,10 +16,20 @@ build:
   cp -r patch/* build/
 
 test:
-  gleam test
+  #!/usr/bin/env bash
+  set -eo pipefail
+  # A test whose promise never settles ends the run early with exit code 0, so
+  # require the success summary, which is worded differently across gleeunit
+  # versions.
+  gleam test \
+    | awk '/[1-9][0-9]* (tests, 0 failures|passed, no failures)/ { passed = 1 } { print; fflush() } END { exit !passed }' \
+    || { echo "Tests failed, or the run ended before every test finished." >&2; exit 1; }
 
 check:
-  deno check --all 'src/**/*.ts'
+  deno check --all 'src/**/*.ts' 'scripts/**/*.ts' build.ts
+  deno lint patch scripts src *.ts
+
+gate: clean build check test
 
 format:
   deno fmt -q
