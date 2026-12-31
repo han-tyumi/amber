@@ -18,6 +18,7 @@ build:
 test:
   #!/usr/bin/env bash
   set -eo pipefail
+
   # A test whose promise never settles ends the run early with exit code 0, so
   # require the success summary, which is worded differently across gleeunit
   # versions.

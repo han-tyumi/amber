@@ -10,7 +10,7 @@
   "minimumReleaseAge": "7 days",
   "packageRules": [
     {
-      "description": "amber is a library: keep the dependency ranges in gleam.toml and move only the lock.",
+      "description": "amber is a library: an in-range update moves only the lock, and an out-of-range update replaces the range in gleam.toml.",
       "matchManagers": ["gleam"],
       "rangeStrategy": "update-lockfile"
     }
