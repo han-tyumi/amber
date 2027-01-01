@@ -12,8 +12,7 @@ import { toResolveDnsOptionsArray } from "~/amber/resolve_dns_option.ts";
 import { toSoaRecord } from "~/amber/soa_record.ts";
 import { toSrvRecord } from "~/amber/srv_record.ts";
 import { toStartTlsOptions } from "~/amber/start_tls_option.ts";
-import { toUpgradeWebSocketOptions } from "~/amber/upgrade_web_socket_option.ts";
-import { toWebSocketUpgrade } from "~/amber/web_socket_upgrade.ts";
+import { upgradeWebSocket } from "~/amber/web_socket_upgrade.ts";
 import * as $dirEntry from "$/amber/amber/dir_entry.mjs";
 import * as $makeTemp from "$/amber/amber/make_temp.mjs";
 import * as $mkdir from "$/amber/amber/mkdir.mjs";
@@ -24,6 +23,7 @@ import * as $version from "$/amber/amber/version.mjs";
 import * as $watchFs from "$/amber/amber/watch_fs.mjs";
 import * as $writeFile from "$/amber/amber/write_file.mjs";
 import { unwrap } from "$/gleam_stdlib/gleam/option.mjs";
+import { seconds } from "$/gleam_time/gleam/time/duration.mjs";
 import { toArchType } from "~/amber/build/arch.ts";
 import { toOsType } from "~/amber/build/os.ts";
 import { fromPromise, fromThrows } from "~/amber/error.ts";
@@ -34,8 +34,10 @@ import { toInspectOptions } from "~/amber/inspect_option.ts";
 import { toNetworkInterfaceInfoType } from "~/amber/network_interface_info.ts";
 import { toSignal } from "~/amber/signal.ts";
 import { toSystemMemoryInfoType } from "~/amber/system_memory_info.ts";
+import { fromBitArray, toBitArray } from "~/utils/bit_array.ts";
 import { fromArray, fromArrayMapped, toArray } from "~/utils/list.ts";
 import { toOption } from "~/utils/option.ts";
+import { fromTimestamp } from "~/utils/time.ts";
 
 // File System
 
@@ -182,7 +184,7 @@ export const read_text_file_sync: typeof $deno.read_text_file_sync = (path) => {
 };
 
 export const read_file_sync: typeof $deno.read_file_sync = (path) => {
-  return fromThrows(() => Deno.readFileSync(path));
+  return fromThrows(() => toBitArray(Deno.readFileSync(path)));
 };
 
 export const real_path_sync: typeof $deno.real_path_sync = (path) => {
@@ -247,7 +249,7 @@ function toWriteFileOptions(
 
 export const write_file_sync: typeof $deno.write_file_sync = (path, data) => {
   return fromThrows(() => {
-    Deno.writeFileSync(path, data);
+    Deno.writeFileSync(path, fromBitArray(data));
   });
 };
 
@@ -257,7 +259,11 @@ export const write_file_sync_with: typeof $deno.write_file_sync_with = (
   options,
 ) => {
   return fromThrows(() => {
-    Deno.writeFileSync(path, data, toWriteFileOptions(toArray(options)));
+    Deno.writeFileSync(
+      path,
+      fromBitArray(data),
+      toWriteFileOptions(toArray(options)),
+    );
   });
 };
 
@@ -366,7 +372,7 @@ export const symlink_sync_with: typeof $deno.symlink_sync_with = (
 
 export const utime_sync: typeof $deno.utime_sync = (path, atime, mtime) => {
   return fromThrows(() => {
-    Deno.utimeSync(path, atime, mtime);
+    Deno.utimeSync(path, fromTimestamp(atime), fromTimestamp(mtime));
   });
 };
 
@@ -596,21 +602,14 @@ export const resolve_dns_txt_with: typeof $deno.resolve_dns_txt_with = (
 export const upgrade_web_socket: typeof $deno.upgrade_web_socket = (
   request,
 ) => {
-  return fromThrows(() => toWebSocketUpgrade(Deno.upgradeWebSocket(request)));
+  return fromThrows(() => upgradeWebSocket(request));
 };
 
 export const upgrade_web_socket_with: typeof $deno.upgrade_web_socket_with = (
   request,
   options,
 ) => {
-  return fromThrows(() =>
-    toWebSocketUpgrade(
-      Deno.upgradeWebSocket(
-        request,
-        toUpgradeWebSocketOptions(toArray(options)),
-      ),
-    )
-  );
+  return fromThrows(() => upgradeWebSocket(request, toArray(options)));
 };
 
 // Runtime
@@ -667,7 +666,7 @@ export const os_release: typeof $deno.os_release = () => {
 };
 
 export const os_uptime: typeof $deno.os_uptime = () => {
-  return fromThrows(() => Deno.osUptime());
+  return fromThrows(() => seconds(Deno.osUptime()));
 };
 
 export const ref_timer: typeof $deno.ref_timer = (id) => {

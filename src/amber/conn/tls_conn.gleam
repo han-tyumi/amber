@@ -1,7 +1,7 @@
 import amber/conn.{type Conn}
 import amber/error.{type Error}
 import amber/tls_handshake_info.{type TlsHandshakeInfo}
-import gossamer/promise.{type Promise}
+import gleam/javascript/promise.{type Promise}
 
 @external(javascript, "./tls_conn.type.ts", "TlsConn$")
 pub type TlsConn

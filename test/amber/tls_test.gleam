@@ -5,9 +5,10 @@ import amber/connect_tls_option
 import amber/listen_tls_option
 import amber/tls_certified_key_pem.{TlsCertifiedKeyPem}
 import amber/tls_listener
+import gleam/javascript/promise
 import gleam/option.{None, Some}
 import gleeunit/should
-import gossamer/promise
+import gossamer/array_buffer
 import gossamer/uint8_array
 
 const cert = "test/fixtures/tls/localhost.crt"
@@ -41,19 +42,16 @@ pub fn tls_connect_test() {
     ])
   let port = tls_listener.addr(listener).port
 
-  promise.then(tls_listener.accept(listener), fn(result) {
+  promise.await(tls_listener.accept(listener), fn(result) {
     let assert Ok(accepted) = result
     let server = tls_conn.to_conn(accepted)
-    use result <- promise.then(conn.write(
-      server,
-      uint8_array.from_list([1, 2, 3]),
-    ))
+    use result <- promise.await(conn.write(server, <<1, 2, 3>>))
     let assert Ok(_) = result
     let assert Ok(_) = conn.close(server)
     promise.resolve(Nil)
   })
 
-  use result <- promise.then(
+  use result <- promise.await(
     amber.connect_tls_with(port, [
       connect_tls_option.Hostname("localhost"),
       connect_tls_option.CaCerts(ca_certs()),
@@ -62,15 +60,15 @@ pub fn tls_connect_test() {
   let assert Ok(client) = result
   let client_conn = tls_conn.to_conn(client)
 
-  let buf = ok(uint8_array.from_length(1024))
-  use result <- promise.then(conn.read(client_conn, buf))
+  let buf = uint8_array.from_buffer(array_buffer.new(1024))
+  use result <- promise.await(conn.read(client_conn, buf))
   let assert Ok(read_result) = result
   should.equal(read_result, Some(3))
   should.equal(uint8_array.at(buf, 0), Ok(1))
   should.equal(uint8_array.at(buf, 1), Ok(2))
   should.equal(uint8_array.at(buf, 2), Ok(3))
 
-  use result <- promise.then(conn.read(client_conn, buf))
+  use result <- promise.map(conn.read(client_conn, buf))
   let assert Ok(read_result2) = result
   should.equal(read_result2, None)
 
@@ -86,16 +84,16 @@ pub fn tls_handshake_test() {
     ])
   let port = tls_listener.addr(listener).port
 
-  promise.then(tls_listener.accept(listener), fn(result) {
+  promise.await(tls_listener.accept(listener), fn(result) {
     let assert Ok(accepted) = result
-    use result <- promise.then(tls_conn.handshake(accepted))
+    use result <- promise.await(tls_conn.handshake(accepted))
     let assert Ok(info) = result
     should.equal(info.alpn_protocol, Some("h2"))
     let assert Ok(_) = conn.close(tls_conn.to_conn(accepted))
     promise.resolve(Nil)
   })
 
-  use result <- promise.then(
+  use result <- promise.await(
     amber.connect_tls_with(port, [
       connect_tls_option.Hostname("localhost"),
       connect_tls_option.CaCerts(ca_certs()),
@@ -104,15 +102,10 @@ pub fn tls_handshake_test() {
   )
   let assert Ok(client) = result
 
-  use result <- promise.then(tls_conn.handshake(client))
+  use result <- promise.map(tls_conn.handshake(client))
   let assert Ok(info) = result
   should.equal(info.alpn_protocol, Some("h2"))
 
   let assert Ok(_) = conn.close(tls_conn.to_conn(client))
   let assert Ok(_) = tls_listener.close(listener)
-}
-
-fn ok(result) {
-  let assert Ok(value) = result
-  value
 }

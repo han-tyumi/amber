@@ -3,7 +3,10 @@ import type * as $fsFile from "$/amber/amber/fs_file.mjs";
 import * as $seekMode from "$/amber/amber/seek_mode.mjs";
 import * as $result from "$/gleam_stdlib/gleam/result.mjs";
 import type { Result } from "$/prelude.mjs";
+import { fromBitArray } from "~/utils/bit_array.ts";
 import { toArray } from "~/utils/list.ts";
+import { toBitArrayReadable, toBitArrayWritable } from "~/utils/stream.ts";
+import { fromTimestamp } from "~/utils/time.ts";
 import { toBytesRead } from "./bytes_read.ts";
 import { fromThrows } from "./error.ts";
 import { toGleamFileInfo } from "./file_info.ts";
@@ -12,18 +15,18 @@ import { toSetRawOptions } from "./set_raw.ts";
 export type FsFile$ = Deno.FsFile;
 
 export const readable: typeof $fsFile.readable = (file: Deno.FsFile) => {
-  return file.readable;
+  return toBitArrayReadable(file.readable);
 };
 
 export const writable: typeof $fsFile.writable = (file: Deno.FsFile) => {
-  return file.writable;
+  return toBitArrayWritable(file.writable);
 };
 
 export const write_sync: typeof $fsFile.write_sync = (
   file: Deno.FsFile,
-  p: Uint8Array,
+  p,
 ) => {
-  return fromThrows(() => file.writeSync(p));
+  return fromThrows(() => file.writeSync(fromBitArray(p)));
 };
 
 export const truncate_sync: typeof $fsFile.truncate_sync = (
@@ -93,7 +96,7 @@ export const utime_sync: typeof $fsFile.utime_sync = (
   mtime,
 ) => {
   return fromThrows(() => {
-    file.utimeSync(atime, mtime);
+    file.utimeSync(fromTimestamp(atime), fromTimestamp(mtime));
     return file;
   });
 };

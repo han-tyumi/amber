@@ -3,21 +3,22 @@ import amber/error.{type Error}
 import amber/file_info.{type FileInfo}
 import amber/seek_mode.{type SeekMode}
 import amber/set_raw.{type SetRawOption}
-import gossamer/readable_stream.{type ReadableStream}
+import gleam/time/timestamp.{type Timestamp}
+import gossamer/stream/readable_stream.{type ReadableStream}
+import gossamer/stream/writable_stream.{type WritableStream}
 import gossamer/uint8_array.{type Uint8Array}
-import gossamer/writable_stream.{type WritableStream}
 
 @external(javascript, "./fs_file.type.ts", "FsFile$")
 pub type FsFile
 
 @external(javascript, "./fs_file.ffi.mjs", "readable")
-pub fn readable(of file: FsFile) -> ReadableStream(Uint8Array)
+pub fn readable(of file: FsFile) -> ReadableStream(BitArray)
 
 @external(javascript, "./fs_file.ffi.mjs", "writable")
-pub fn writable(of file: FsFile) -> WritableStream(Uint8Array)
+pub fn writable(of file: FsFile) -> WritableStream(BitArray)
 
 @external(javascript, "./fs_file.ffi.mjs", "write_sync")
-pub fn write_sync(file: FsFile, from p: Uint8Array) -> Result(Int, Error)
+pub fn write_sync(file: FsFile, from p: BitArray) -> Result(Int, Error)
 
 /// Truncates the file to length zero. Mutates the file in-place and
 /// returns it for chaining.
@@ -60,13 +61,17 @@ pub fn sync_sync(file: FsFile) -> Result(FsFile, Error)
 pub fn sync_data_sync(file: FsFile) -> Result(FsFile, Error)
 
 /// Changes the access and modification times of the file. Mutates the
-/// file in-place and returns it for chaining.
+/// file in-place and returns it for chaining. Anything below a millisecond is
+/// dropped.
+///
+/// Returns `Error(Other(_))` if a timestamp is more than 100,000,000 days from
+/// the Unix epoch.
 ///
 @external(javascript, "./fs_file.ffi.mjs", "utime_sync")
 pub fn utime_sync(
   file: FsFile,
-  atime atime: Int,
-  mtime mtime: Int,
+  atime atime: Timestamp,
+  mtime mtime: Timestamp,
 ) -> Result(FsFile, Error)
 
 @external(javascript, "./fs_file.ffi.mjs", "is_terminal")

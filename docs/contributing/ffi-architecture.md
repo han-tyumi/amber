@@ -71,11 +71,17 @@ than one FFI file is a plain `.ts` file beside the Gleam module, such as
 
 Shared helpers for Gleam's standard types are in `src/utils/`:
 
+- [`bit_array.ts`](../../src/utils/bit_array.ts): `Uint8Array` to `BitArray` and
+  back.
 - [`dict.ts`](../../src/utils/dict.ts): `Dict` to plain object and back.
 - [`list.ts`](../../src/utils/list.ts): array to `List` and back.
 - [`option.ts`](../../src/utils/option.ts): nullable value to `Option`.
 - [`result.ts`](../../src/utils/result.ts): nullable value or throwing call to
   `Result`.
+- [`stream.ts`](../../src/utils/stream.ts): stream of `Uint8Array` to stream of
+  `BitArray`, and readable streams back.
+- [`time.ts`](../../src/utils/time.ts): `Date` to `Timestamp` and back, and
+  `Duration` to seconds.
 
 ## Build
 

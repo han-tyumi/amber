@@ -2,6 +2,7 @@ import type * as $serve from "$/amber/amber/serve.mjs";
 import * as $serveHandlerInfo from "$/amber/amber/serve/serve_handler_info.mjs";
 import * as $serveOption from "$/amber/amber/serve/serve_option.mjs";
 import { fromPromise, fromThrows, toError$ } from "~/amber/error.ts";
+import { fromResponse$, toRequest$ } from "~/amber/http.ts";
 import { toNetAddr } from "~/amber/net_addr.ts";
 import { toArray } from "~/utils/list.ts";
 
@@ -17,7 +18,10 @@ function toServeHandlerInfo(info: Deno.ServeHandlerInfo<Deno.NetAddr>) {
 function toServeHandler(
   handler: Parameters<typeof $serve.serve>[0],
 ): Deno.ServeHandler<Deno.NetAddr> {
-  return (request, info) => handler(request, toServeHandlerInfo(info));
+  return async (request, info) =>
+    fromResponse$(
+      await handler(toRequest$(request), toServeHandlerInfo(info)),
+    );
 }
 
 type ServeOptions = Deno.ServeTcpOptions & Partial<Deno.TlsCertifiedKeyPem>;
@@ -38,7 +42,7 @@ function toServeOptions(
       result.onListen = (addr) => callback(toNetAddr(addr));
     } else if ($serveOption.ServeOption$isOnError(option)) {
       const callback = $serveOption.ServeOption$OnError$0(option);
-      result.onError = (error) => callback(toError$(error));
+      result.onError = (error) => fromResponse$(callback(toError$(error)));
     } else if ($serveOption.ServeOption$isReusePort(option)) {
       result.reusePort = true;
     } else if ($serveOption.ServeOption$isCert(option)) {

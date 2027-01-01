@@ -2,4 +2,4 @@
 # measures it and copies it into the README badge; run `just floors`.
 
 [floors]
-deno = "2.2.10"
+deno = "2.9.2"

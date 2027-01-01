@@ -1,7 +1,7 @@
 import amber
 import amber/error
+import gleam/bit_array
 import gleeunit/should
-import gossamer/text_encoder
 
 pub fn link_sync_success_test() {
   let assert Ok(test_dir) = amber.make_temp_dir_sync()
@@ -10,7 +10,7 @@ pub fn link_sync_success_test() {
   let new_name = test_dir <> "/newname"
 
   let assert Ok(_) =
-    amber.write_file_sync(old_name, text_encoder.encode(old_data))
+    amber.write_file_sync(old_name, bit_array.from_string(old_data))
 
   // Create the hard link.
   let _ = amber.link_sync(old_name, new_name)
@@ -22,14 +22,14 @@ pub fn link_sync_success_test() {
   // Writing to newname also affects oldname.
   let new_data2 = "modified"
   let assert Ok(_) =
-    amber.write_file_sync(new_name, text_encoder.encode(new_data2))
+    amber.write_file_sync(new_name, bit_array.from_string(new_data2))
   let assert Ok(old_name_content) = amber.read_text_file_sync(old_name)
   should.equal(new_data2, old_name_content)
 
   // Writing to oldname also affects newname.
   let new_data3 = "modified_again"
   let assert Ok(_) =
-    amber.write_file_sync(old_name, text_encoder.encode(new_data3))
+    amber.write_file_sync(old_name, bit_array.from_string(new_data3))
   let assert Ok(new_name_content) = amber.read_text_file_sync(new_name)
   should.equal(new_data3, new_name_content)
 
@@ -49,12 +49,10 @@ pub fn link_sync_exists_test() {
   let old_name = test_dir <> "/oldname"
   let new_name = test_dir <> "/newname"
 
-  let assert Ok(_) =
-    amber.write_file_sync(old_name, text_encoder.encode("old_name"))
+  let assert Ok(_) = amber.write_file_sync(old_name, <<"old_name":utf8>>)
 
   // newname is already created.
-  let assert Ok(_) =
-    amber.write_file_sync(new_name, text_encoder.encode("new_name"))
+  let assert Ok(_) = amber.write_file_sync(new_name, <<"new_name":utf8>>)
 
   amber.link_sync(old_name, new_name)
   |> should.equal(Error(error.AlreadyExists))
