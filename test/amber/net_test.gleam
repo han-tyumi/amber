@@ -50,7 +50,7 @@ pub fn net_tcp_dial_listen_test() {
   should.equal(remote.hostname, "127.0.0.1")
   should.equal(remote.port, listen_port)
 
-  let buf = uint8_array.from_length(1024)
+  let buf = ok(uint8_array.from_length(1024))
   use result <- promise.then(conn.read(client, buf))
   let assert Ok(read_result) = result
   should.equal(read_result, Some(3))
@@ -64,4 +64,9 @@ pub fn net_tcp_dial_listen_test() {
 
   let assert Ok(_) = listener.close(tcp_listener)
   let assert Ok(_) = conn.close(client)
+}
+
+fn ok(result) {
+  let assert Ok(value) = result
+  value
 }

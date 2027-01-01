@@ -2,15 +2,14 @@ import amber/serve
 import amber/serve/serve_handler_info
 import amber/serve/serve_option
 import gleam/int
+import gleam/option
 import gleeunit/should
 import gossamer
 import gossamer/abort_controller
 import gossamer/headers
 import gossamer/promise
 import gossamer/request
-import gossamer/request_init
 import gossamer/response
-import gossamer/response_init
 
 const serve_port = 4511
 
@@ -35,15 +34,16 @@ pub fn http_server_basic_test() {
           should.equal(text, "")
 
           let assert Ok(resp) =
-            response.new_with_init("Hello World", [
-              response_init.Headers(headers.from_pairs([#("foo", "bar")])),
+            response.from_string_with("Hello World", [
+              response.Headers(ok(headers.from_pairs([#("foo", "bar")]))),
             ])
           resp
         })
       },
     )
 
-  use addr <- promise.then(listening.promise)
+  use resolved <- promise.then(listening.promise)
+  let addr = ok(resolved)
   let server_addr = serve.addr(server)
   should.equal(addr.hostname, server_addr.hostname)
   should.equal(addr.port, server_addr.port)
@@ -51,18 +51,19 @@ pub fn http_server_basic_test() {
   let url = "http://127.0.0.1:" <> int.to_string(serve_port) <> "/"
 
   use result <- promise.then(
-    gossamer.fetch_with_init(url, [
-      request_init.Headers(headers.from_pairs([#("connection", "close")])),
+    gossamer.fetch_with(url, [
+      request.Headers(ok(headers.from_pairs([#("connection", "close")]))),
     ]),
   )
   let assert Ok(resp) = result
 
-  let clone = response.clone(resp)
+  let clone = ok(response.clone(resp))
 
   use result <- promise.then(response.text(resp))
   let assert Ok(text) = result
   should.equal(text, "Hello World")
-  headers.get(response.headers(resp), "foo") |> should.equal(Ok("bar"))
+  headers.get(response.headers(resp), "foo")
+  |> should.equal(Ok(option.Some("bar")))
 
   use result <- promise.then(response.text(clone))
   let assert Ok(clone_text) = result
@@ -72,4 +73,9 @@ pub fn http_server_basic_test() {
   use result <- promise.then(serve.finished(server))
   let assert Ok(_) = result
   promise.resolve(Nil)
+}
+
+fn ok(result) {
+  let assert Ok(value) = result
+  value
 }

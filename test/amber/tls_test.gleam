@@ -62,7 +62,7 @@ pub fn tls_connect_test() {
   let assert Ok(client) = result
   let client_conn = tls_conn.to_conn(client)
 
-  let buf = uint8_array.from_length(1024)
+  let buf = ok(uint8_array.from_length(1024))
   use result <- promise.then(conn.read(client_conn, buf))
   let assert Ok(read_result) = result
   should.equal(read_result, Some(3))
@@ -110,4 +110,9 @@ pub fn tls_handshake_test() {
 
   let assert Ok(_) = conn.close(tls_conn.to_conn(client))
   let assert Ok(_) = tls_listener.close(listener)
+}
+
+fn ok(result) {
+  let assert Ok(value) = result
+  value
 }

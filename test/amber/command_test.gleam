@@ -26,7 +26,6 @@ import gossamer/promise
 import gossamer/readable_stream
 import gossamer/readable_stream/read_result
 import gossamer/readable_stream/reader
-import gossamer/readable_stream/stream_pipe_option
 import gossamer/text_decoder
 import gossamer/text_decoder_stream
 import gossamer/text_encoder
@@ -142,9 +141,9 @@ if (new TextDecoder().decode(buffer) !== \"hello\") {
 
   let msg = text_encoder.encode("hello")
   let assert Ok(stdin) = child |> child_process.stdin()
-  let writer = stdin |> writable_stream.get_writer()
+  let writer = stdin |> writable_stream.get_writer() |> ok
   use _ <- promise.then(writer |> writer.write(msg))
-  writer |> writer.release_lock()
+  let _ = ok(writer |> writer.release_lock())
 
   use _ <- promise.then(stdin |> writable_stream.close())
   use result <- promise.then(child |> child_process.status())
@@ -217,13 +216,14 @@ pub fn command_stdout_piped_test() {
         |> text_decoder_stream.read_write_pair(),
       [],
     )
-  let reader = readable |> readable_stream.get_reader()
-  use res <- promise.then(reader |> reader.read())
-  let assert Ok(read_result.Value("hello")) = res
+    |> ok
+  let reader = readable |> readable_stream.get_reader() |> ok
+  use res <- promise.then(resolved(reader |> reader.read()))
+  let assert read_result.Value("hello") = res
 
-  use res_end <- promise.then(reader |> reader.read())
-  let assert Ok(read_result.Done(None)) = res_end
-  reader |> reader.release_lock()
+  use res_end <- promise.then(resolved(reader |> reader.read()))
+  let assert read_result.Done(None) = res_end
+  let _ = ok(reader |> reader.release_lock())
 
   use result <- promise.then(child |> child_process.status())
   let assert Ok(status) = result
@@ -264,13 +264,14 @@ pub fn command_stderr_piped_test() {
         |> text_decoder_stream.read_write_pair(),
       [],
     )
-  let reader = readable |> readable_stream.get_reader()
-  use res <- promise.then(reader |> reader.read())
-  let assert Ok(read_result.Value("hello")) = res
+    |> ok
+  let reader = readable |> readable_stream.get_reader() |> ok
+  use res <- promise.then(resolved(reader |> reader.read()))
+  let assert read_result.Value("hello") = res
 
-  use res_end <- promise.then(reader |> reader.read())
-  let assert Ok(read_result.Done(None)) = res_end
-  reader |> reader.release_lock()
+  use res_end <- promise.then(resolved(reader |> reader.read()))
+  let assert read_result.Done(None) = res_end
+  let _ = ok(reader |> reader.release_lock())
 
   use result <- promise.then(child |> child_process.status())
   let assert Ok(status) = result
@@ -302,7 +303,7 @@ pub fn command_redirect_stdout_stderr_test() {
   use _ <- promise.then(
     stdout
     |> readable_stream.pipe_to(file |> fs_file.writable(), [
-      stream_pipe_option.PreventClose,
+      readable_stream.PreventClose,
     ]),
   )
   let assert Ok(stderr) = child |> child_process.stderr()
@@ -348,7 +349,7 @@ pub fn command_redirect_stdin_test() {
   use _ <- promise.then(
     file
     |> fs_file.readable()
-    |> readable_stream.pipe_to(stdin, [stream_pipe_option.PreventClose]),
+    |> readable_stream.pipe_to(stdin, [readable_stream.PreventClose]),
   )
 
   use _ <- promise.then(stdin |> writable_stream.close())
@@ -627,6 +628,7 @@ pub fn command_sync_clear_env_test() {
   let assert Ok(json.Object(obj)) =
     text_decoder.decode(stdout |> uint8_array.buffer())
     |> json.parse()
+  let assert Ok(Nil) = env.delete("AMBER_PARENT_ONLY")
 
   // Object equality can't be checked, as the OS and Deno may add variables of
   // their own to a child process.
@@ -780,4 +782,13 @@ pub fn output_when_manually_consuming_streams_test() {
   should.equal(output.signal, None)
   should.equal(output.stdout, uint8_array.new())
   should.equal(output.stderr, uint8_array.new())
+}
+
+fn ok(result) {
+  let assert Ok(value) = result
+  value
+}
+
+fn resolved(pending) {
+  promise.then(pending, ok)
 }

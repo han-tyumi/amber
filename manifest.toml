@@ -9,10 +9,10 @@
 packages = [
   { name = "gleam_stdlib", version = "1.3.2", build_tools = ["gleam"], requirements = [], otp_app = "gleam_stdlib", source = "hex", outer_checksum = "04442C1CCACFAB10349D5CC4FCA0CE6BEF23234731499BE2E24FDDFD0F9DFAF3" },
   { name = "gleeunit", version = "1.11.0", build_tools = ["gleam"], requirements = ["gleam_stdlib"], otp_app = "gleeunit", source = "hex", outer_checksum = "EC31ABA74256AEA531EDF8169931D775BBB384FED0A8A1BDC4DD9354E3E21826" },
-  { name = "gossamer", version = "6.8.0", build_tools = ["gleam"], requirements = ["gleam_stdlib"], otp_app = "gossamer", source = "hex", outer_checksum = "7910CD803B0230AB73E2C11091809FEF9FB4DEC34BC4CB4A64DFB2C5F2D168CA" },
+  { name = "gossamer", version = "9.2.0", build_tools = ["gleam"], requirements = ["gleam_stdlib"], otp_app = "gossamer", source = "hex", outer_checksum = "8C745307534FEE14E730E012284A8FB9407E427E6AF04916A315ADB0133BAFD2" },
 ]
 
 [requirements]
 gleam_stdlib = { version = ">= 0.34.0 and < 2.0.0" }
 gleeunit = { version = ">= 1.0.0 and < 2.0.0" }
-gossamer = { version = ">= 6.0.0 and < 7.0.0" }
+gossamer = { version = ">= 6.0.0 and < 10.0.0" }
