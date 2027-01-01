@@ -1,8 +1,8 @@
 import type * as $env from "$/amber/amber/env.mjs";
 import * as $error from "$/amber/amber/error.mjs";
 import { Result$Error, Result$Ok } from "$/prelude.mjs";
-import Dict from "$/gleam_stdlib/dict.mjs";
 import { fromThrows, toError$ } from "~/amber/error.ts";
+import { fromObject } from "~/utils/dict.ts";
 
 export const get: typeof $env.get = (key) => {
   try {
@@ -33,5 +33,5 @@ export const has: typeof $env.has = (key) => {
 };
 
 export const to_dict: typeof $env.to_dict = () => {
-  return fromThrows(() => Dict.fromObject(Deno.env.toObject()));
+  return fromThrows(() => fromObject(Deno.env.toObject()));
 };

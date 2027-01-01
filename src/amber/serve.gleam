@@ -42,7 +42,7 @@ pub fn shutdown(server: HttpServer) -> Promise(Result(Nil, Error))
 ///
 /// ```gleam
 /// serve.serve(fn(_request, _info) {
-///   promise.resolve(response.new("Hello, world!"))
+///   promise.resolve(response.from_string("Hello, world!"))
 /// })
 /// ```
 ///
@@ -60,7 +60,7 @@ pub fn serve(
 ///   serve.serve_with(
 ///     [serve_option.Port(3000), serve_option.Hostname("127.0.0.1")],
 ///     fn(_request, _info) {
-///       promise.resolve(response.new("Hello, world!"))
+///       promise.resolve(response.from_string("Hello, world!"))
 ///     },
 ///   )
 /// ```

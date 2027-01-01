@@ -99,7 +99,7 @@ pub fn open_mode_write_test() {
   should.equal(file_info.size, 13)
 
   // Assert we can't read from file.
-  let buf = uint8_array.from_length(20)
+  let buf = ok(uint8_array.from_length(20))
   should.be_error(file |> fs_file.read_sync(buf))
   let assert Ok(_) = fs_file.close(file)
 
@@ -135,7 +135,7 @@ pub fn open_mode_write_read_test() {
   let assert Ok(_) = file |> fs_file.write_sync(data)
   let assert Ok(file_info) = amber.stat_sync(filename)
   should.equal(file_info.size, 13)
-  let buf = uint8_array.from_length(20)
+  let buf = ok(uint8_array.from_length(20))
 
   // Seeking from beginning of a file.
   let seek_position = 0
@@ -154,7 +154,7 @@ pub fn seek_sync_start_test() {
   use file <- fs_file.using(amber.open_sync(filename))
 
   // Deliberately move 1 step forward ("H").
-  let assert Ok(_) = file |> fs_file.read_sync(uint8_array.from_length(1))
+  let assert Ok(_) = file |> fs_file.read_sync(ok(uint8_array.from_length(1)))
 
   // Skipping "Hello".
   // Seeking from beginning of a file plus seek_position.
@@ -162,7 +162,7 @@ pub fn seek_sync_start_test() {
   let assert Ok(cursor_position) =
     file |> fs_file.seek_sync(seek_position, seek_mode.Start)
   should.equal(seek_position, cursor_position)
-  let buf = uint8_array.from_length(6)
+  let buf = ok(uint8_array.from_length(6))
   let assert Ok(_) = file |> fs_file.read_sync(buf)
   let decoded = text_decoder.decode(uint8_array.buffer(buf))
   should.equal(decoded, "world!")
@@ -174,7 +174,7 @@ pub fn seek_sync_current_test() {
   use file <- fs_file.using(amber.open_sync(filename))
 
   // Deliberately move 1 step forward ("H").
-  let assert Ok(_) = file |> fs_file.read_sync(uint8_array.from_length(1))
+  let assert Ok(_) = file |> fs_file.read_sync(ok(uint8_array.from_length(1)))
 
   // Skipping "ello".
   let seek_position = 5
@@ -182,7 +182,7 @@ pub fn seek_sync_current_test() {
   let assert Ok(cursor_position) =
     file |> fs_file.seek_sync(seek_position, seek_mode.Current)
   should.equal(seek_position + 1, cursor_position)
-  let buf = uint8_array.from_length(6)
+  let buf = ok(uint8_array.from_length(6))
   let assert Ok(_) = file |> fs_file.read_sync(buf)
   let decoded = text_decoder.decode(uint8_array.buffer(buf))
   should.equal(decoded, "world!")
@@ -194,14 +194,14 @@ pub fn seek_sync_end_test() {
   use file <- fs_file.using(amber.open_sync(filename))
 
   // Deliberately move 1 step forward ("H").
-  let assert Ok(_) = file |> fs_file.read_sync(uint8_array.from_length(1))
+  let assert Ok(_) = file |> fs_file.read_sync(ok(uint8_array.from_length(1)))
 
   let seek_position = -6
   // Seek from end of file that has 12 chars, 12 - 6 = 6.
   let assert Ok(cursor_position) =
     file |> fs_file.seek_sync(seek_position, seek_mode.End)
   should.equal(6, cursor_position)
-  let buf = uint8_array.from_length(6)
+  let buf = ok(uint8_array.from_length(6))
   let assert Ok(_) = file |> fs_file.read_sync(buf)
   let decoded = text_decoder.decode(uint8_array.buffer(buf))
   should.equal(decoded, "world!")
@@ -324,7 +324,7 @@ pub fn fs_file_datasync_sync_success_test() {
   let filename = temp_dir <> "/test_fdatasync_sync.txt"
   let assert Ok(file) =
     amber.open_sync_with(filename, [open.Read, open.Write, open.Create])
-  let data = uint8_array.from_length(64)
+  let data = ok(uint8_array.from_length(64))
   let assert Ok(_) = file |> fs_file.write_sync(data)
   let assert Ok(_) = file |> fs_file.sync_data_sync()
   let assert Ok(contents) = amber.read_file_sync(filename)
@@ -354,4 +354,10 @@ pub fn fs_file_is_terminal_test() {
   should.be_false(file |> fs_file.is_terminal)
   Ok(Nil)
 }
+
 // TODO(@han-tyumi): See about adding `fsFileLockFileAsync` test.
+
+fn ok(result) {
+  let assert Ok(value) = result
+  value
+}

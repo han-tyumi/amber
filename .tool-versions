@@ -1,7 +1,7 @@
-deno      2.7.12
-erlang    28.4.1
-gleam     1.15.2
-just      1.49.0
-lefthook  2.1.5
-rebar     3.27.0
-watchexec 2.5.1
+deno      2.9.10
+erlang    29.2.1
+gleam     1.20.0
+just      1.60.0
+lefthook  2.3.3
+rebar     3.28.1
+watchexec 2.10.0

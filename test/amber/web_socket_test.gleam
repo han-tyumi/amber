@@ -8,7 +8,6 @@ import gleam/int
 import gleeunit/should
 import gossamer/abort_controller
 import gossamer/binary_type
-import gossamer/close_event
 import gossamer/message_event
 import gossamer/promise
 import gossamer/ready_state
@@ -33,7 +32,7 @@ pub fn websocket_send_receive_test() {
 
         web_socket.on_message(socket, fn(event) {
           case decode.run(message_event.data(event), decode.string) {
-            Ok(text) -> web_socket.send(socket, "echo: " <> text)
+            Ok(text) -> ok(web_socket.send_string(socket, "echo: " <> text))
             _ -> Nil
           }
         })
@@ -46,13 +45,13 @@ pub fn websocket_send_receive_test() {
 
   let url = "ws://127.0.0.1:" <> int.to_string(serve_port) <> "/"
 
-  let assert Ok(ws) = web_socket.new(url)
+  let assert Ok(ws) = web_socket.from_url_string(url)
   should.equal(web_socket.url(ws), url)
   should.equal(web_socket.ready_state(ws), ready_state.Connecting)
 
   let received = promise.with_resolvers()
 
-  web_socket.on_open(ws, fn() { web_socket.send(ws, "hello") })
+  web_socket.on_open(ws, fn() { ok(web_socket.send_string(ws, "hello")) })
 
   web_socket.on_message(ws, fn(event) {
     case decode.run(message_event.data(event), decode.string) {
@@ -61,7 +60,8 @@ pub fn websocket_send_receive_test() {
     }
   })
 
-  use text <- promise.then(received.promise)
+  use resolved <- promise.then(received.promise)
+  let text = ok(resolved)
   should.equal(text, "echo: hello")
 
   let closed = promise.with_resolvers()
@@ -70,8 +70,9 @@ pub fn websocket_send_receive_test() {
 
   web_socket.close(ws)
 
-  use event <- promise.then(closed.promise)
-  let close_event.CloseEvent(code:, was_clean:, ..) = event
+  use resolved <- promise.then(closed.promise)
+  let event = ok(resolved)
+  let web_socket.CloseEvent(code:, was_clean:, ..) = event
   should.equal(code, 1005)
   should.equal(was_clean, True)
 
@@ -97,7 +98,7 @@ pub fn websocket_close_with_code_test() {
           amber.upgrade_web_socket(req)
 
         web_socket.on_open(socket, fn() {
-          web_socket.close_with(socket, 1000, "normal closure")
+          ok(web_socket.close_with(socket, 1000, "normal closure"))
         })
 
         promise.resolve(response)
@@ -108,13 +109,14 @@ pub fn websocket_close_with_code_test() {
 
   let url = "ws://127.0.0.1:" <> int.to_string(serve_port + 1) <> "/"
 
-  let assert Ok(ws) = web_socket.new(url)
+  let assert Ok(ws) = web_socket.from_url_string(url)
   let closed = promise.with_resolvers()
 
   web_socket.on_close(ws, fn(event) { closed.resolve(event) })
 
-  use event <- promise.then(closed.promise)
-  let close_event.CloseEvent(code:, reason:, was_clean:) = event
+  use resolved <- promise.then(closed.promise)
+  let event = ok(resolved)
+  let web_socket.CloseEvent(code:, reason:, was_clean:) = event
   should.equal(code, 1000)
   should.equal(reason, "normal closure")
   should.equal(was_clean, True)
@@ -140,7 +142,9 @@ pub fn websocket_properties_test() {
         let assert Ok(web_socket_upgrade.WebSocketUpgrade(response:, socket:)) =
           amber.upgrade_web_socket(req)
 
-        web_socket.on_open(socket, fn() { web_socket.send(socket, "ping") })
+        web_socket.on_open(socket, fn() {
+          ok(web_socket.send_string(socket, "ping"))
+        })
 
         promise.resolve(response)
       },
@@ -150,7 +154,7 @@ pub fn websocket_properties_test() {
 
   let url = "ws://127.0.0.1:" <> int.to_string(serve_port + 2) <> "/"
 
-  let assert Ok(ws) = web_socket.new(url)
+  let assert Ok(ws) = web_socket.from_url_string(url)
   should.equal(web_socket.binary_type(ws), binary_type.Blob)
   should.equal(web_socket.buffered_amount(ws), 0)
   should.equal(web_socket.extensions(ws), "")
@@ -162,7 +166,8 @@ pub fn websocket_properties_test() {
     received.resolve(message_event.data(event))
   })
 
-  use data <- promise.then(received.promise)
+  use resolved <- promise.then(received.promise)
+  let data = ok(resolved)
   should.equal(decode.run(data, decode.string), Ok("ping"))
 
   web_socket.close(ws)
@@ -190,7 +195,9 @@ pub fn websocket_upgrade_with_options_test() {
             upgrade_web_socket_option.IdleTimeout(120),
           ])
 
-        web_socket.on_open(socket, fn() { web_socket.send(socket, "upgraded") })
+        web_socket.on_open(socket, fn() {
+          ok(web_socket.send_string(socket, "upgraded"))
+        })
 
         promise.resolve(response)
       },
@@ -200,7 +207,7 @@ pub fn websocket_upgrade_with_options_test() {
 
   let url = "ws://127.0.0.1:" <> int.to_string(serve_port + 3) <> "/"
 
-  let assert Ok(ws) = web_socket.new(url)
+  let assert Ok(ws) = web_socket.from_url_string(url)
   let received = promise.with_resolvers()
 
   web_socket.on_message(ws, fn(event) {
@@ -210,7 +217,8 @@ pub fn websocket_upgrade_with_options_test() {
     }
   })
 
-  use text <- promise.then(received.promise)
+  use resolved <- promise.then(received.promise)
+  let text = ok(resolved)
   should.equal(text, "upgraded")
 
   web_socket.close(ws)
@@ -219,4 +227,9 @@ pub fn websocket_upgrade_with_options_test() {
   use result <- promise.then(serve.finished(server))
   let assert Ok(_) = result
   promise.resolve(Nil)
+}
+
+fn ok(result) {
+  let assert Ok(value) = result
+  value
 }
