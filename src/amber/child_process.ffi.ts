@@ -3,25 +3,26 @@ import { toCommandOutputType } from "~/amber/command/command_output.ts";
 import { toCommandStatusType } from "~/amber/command/command_status.ts";
 import { fromPromise, fromThrows } from "~/amber/error.ts";
 import { toSignal } from "~/amber/signal.ts";
+import { toBitArrayReadable, toBitArrayWritable } from "~/utils/stream.ts";
 
 export type ChildProcess$ = Deno.ChildProcess;
 
 export const stdin: typeof $childProcess.stdin = (
   process: Deno.ChildProcess,
 ) => {
-  return fromThrows(() => process.stdin);
+  return fromThrows(() => toBitArrayWritable(process.stdin));
 };
 
 export const stdout: typeof $childProcess.stdout = (
   process: Deno.ChildProcess,
 ) => {
-  return fromThrows(() => process.stdout);
+  return fromThrows(() => toBitArrayReadable(process.stdout));
 };
 
 export const stderr: typeof $childProcess.stderr = (
   process: Deno.ChildProcess,
 ) => {
-  return fromThrows(() => process.stderr);
+  return fromThrows(() => toBitArrayReadable(process.stderr));
 };
 
 export const pid: typeof $childProcess.pid = (process: Deno.ChildProcess) => {

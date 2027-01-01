@@ -7,11 +7,18 @@ How each kind of Deno member becomes Gleam.
 Where the Gleam ecosystem already has a type for a domain, such as `Dict`,
 `Option` or `BitArray`, use it rather than a new type that copies JavaScript.
 Keep a lower-level JavaScript type where it adds something the Gleam one cannot:
-a `Uint8Array` buffer that a read fills is one. Web types, such as `Request` or
-`ReadableStream`, come from gossamer.
+a `Uint8Array` buffer that a read fills is one.
 
-A promise is `gossamer/promise.Promise`. Do not add another promise type: a
-switch happens for the whole API at once.
+| Domain                  | Type                                                    |
+| ----------------------- | ------------------------------------------------------- |
+| Bytes                   | `BitArray`, except for a buffer that a read fills.      |
+| Promise                 | `Promise` from `gleam_javascript`.                      |
+| Request and response    | `Request` and `Response` from `gleam_http`.             |
+| Received body           | `FetchBody` from `gleam_fetch`.                         |
+| Point in time, duration | `Timestamp` and `Duration` from `gleam_time`.           |
+| Other web types         | gossamer's, such as `ReadableStream` and `AbortSignal`. |
+
+A stream of bytes is a `ReadableStream(BitArray)` or `WritableStream(BitArray)`.
 
 ## Names
 

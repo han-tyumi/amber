@@ -1,7 +1,7 @@
 import amber/conn/tcp_conn.{type TcpConn}
 import amber/error.{type Error}
 import amber/net_addr.{type NetAddr}
-import gossamer/promise.{type Promise}
+import gleam/javascript/promise.{type Promise}
 
 @external(javascript, "./listener.type.ts", "Listener$")
 pub type Listener

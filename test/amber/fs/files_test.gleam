@@ -5,11 +5,16 @@ import amber/fs_file
 import amber/open
 import amber/remove
 import amber/seek_mode
+import amber/write_file
+import gleam/bit_array
 import gleam/int
+import gleam/javascript/promise
 import gleam/option.{Some}
+import gleam/time/timestamp
 import gleeunit/should
-import gossamer/text_decoder
-import gossamer/text_encoder
+import gossamer/array_buffer
+import gossamer/stream/readable_stream
+import gossamer/stream/readable_stream/default_controller
 import gossamer/uint8_array
 
 pub fn open_sync_mode_test() {
@@ -71,7 +76,7 @@ pub fn create_sync_file_test() {
   should.be_true(file_info.is_file)
   should.equal(file_info.size, 0)
 
-  let data = text_encoder.encode("hello")
+  let data = <<"hello":utf8>>
   let assert Ok(_) = f |> fs_file.write_sync(data)
 
   let assert Ok(file_info) = amber.stat_sync(filename)
@@ -84,7 +89,7 @@ pub fn create_sync_file_test() {
 pub fn open_mode_write_test() {
   let assert Ok(temp_dir) = amber.make_temp_dir_sync()
   let filename = temp_dir <> "hello.txt"
-  let data = text_encoder.encode("hello world!\n")
+  let data = <<"hello world!\n":utf8>>
   let assert Ok(file) =
     amber.open_sync_with(filename, [open.Create, open.Write, open.Truncate])
 
@@ -99,7 +104,7 @@ pub fn open_mode_write_test() {
   should.equal(file_info.size, 13)
 
   // Assert we can't read from file.
-  let buf = ok(uint8_array.from_length(20))
+  let buf = uint8_array.from_buffer(array_buffer.new(20))
   should.be_error(file |> fs_file.read_sync(buf))
   let assert Ok(_) = fs_file.close(file)
 
@@ -115,7 +120,7 @@ pub fn open_mode_write_test() {
 pub fn open_mode_write_read_test() {
   let assert Ok(temp_dir) = amber.make_temp_dir_sync()
   let filename = temp_dir <> "hello.txt"
-  let data = text_encoder.encode("hello world!\n")
+  let data = <<"hello world!\n":utf8>>
 
   use file <- fs_file.using(
     amber.open_sync_with(filename, [
@@ -135,7 +140,7 @@ pub fn open_mode_write_read_test() {
   let assert Ok(_) = file |> fs_file.write_sync(data)
   let assert Ok(file_info) = amber.stat_sync(filename)
   should.equal(file_info.size, 13)
-  let buf = ok(uint8_array.from_length(20))
+  let buf = uint8_array.from_buffer(array_buffer.new(20))
 
   // Seeking from beginning of a file.
   let seek_position = 0
@@ -154,7 +159,8 @@ pub fn seek_sync_start_test() {
   use file <- fs_file.using(amber.open_sync(filename))
 
   // Deliberately move 1 step forward ("H").
-  let assert Ok(_) = file |> fs_file.read_sync(ok(uint8_array.from_length(1)))
+  let assert Ok(_) =
+    file |> fs_file.read_sync(uint8_array.from_buffer(array_buffer.new(1)))
 
   // Skipping "Hello".
   // Seeking from beginning of a file plus seek_position.
@@ -162,9 +168,9 @@ pub fn seek_sync_start_test() {
   let assert Ok(cursor_position) =
     file |> fs_file.seek_sync(seek_position, seek_mode.Start)
   should.equal(seek_position, cursor_position)
-  let buf = ok(uint8_array.from_length(6))
+  let buf = uint8_array.from_buffer(array_buffer.new(6))
   let assert Ok(_) = file |> fs_file.read_sync(buf)
-  let decoded = text_decoder.decode(uint8_array.buffer(buf))
+  let decoded = ok(bit_array.to_string(uint8_array.to_bit_array(buf)))
   should.equal(decoded, "world!")
   Ok(Nil)
 }
@@ -174,7 +180,8 @@ pub fn seek_sync_current_test() {
   use file <- fs_file.using(amber.open_sync(filename))
 
   // Deliberately move 1 step forward ("H").
-  let assert Ok(_) = file |> fs_file.read_sync(ok(uint8_array.from_length(1)))
+  let assert Ok(_) =
+    file |> fs_file.read_sync(uint8_array.from_buffer(array_buffer.new(1)))
 
   // Skipping "ello".
   let seek_position = 5
@@ -182,9 +189,9 @@ pub fn seek_sync_current_test() {
   let assert Ok(cursor_position) =
     file |> fs_file.seek_sync(seek_position, seek_mode.Current)
   should.equal(seek_position + 1, cursor_position)
-  let buf = ok(uint8_array.from_length(6))
+  let buf = uint8_array.from_buffer(array_buffer.new(6))
   let assert Ok(_) = file |> fs_file.read_sync(buf)
-  let decoded = text_decoder.decode(uint8_array.buffer(buf))
+  let decoded = ok(bit_array.to_string(uint8_array.to_bit_array(buf)))
   should.equal(decoded, "world!")
   Ok(Nil)
 }
@@ -194,16 +201,17 @@ pub fn seek_sync_end_test() {
   use file <- fs_file.using(amber.open_sync(filename))
 
   // Deliberately move 1 step forward ("H").
-  let assert Ok(_) = file |> fs_file.read_sync(ok(uint8_array.from_length(1)))
+  let assert Ok(_) =
+    file |> fs_file.read_sync(uint8_array.from_buffer(array_buffer.new(1)))
 
   let seek_position = -6
   // Seek from end of file that has 12 chars, 12 - 6 = 6.
   let assert Ok(cursor_position) =
     file |> fs_file.seek_sync(seek_position, seek_mode.End)
   should.equal(6, cursor_position)
-  let buf = ok(uint8_array.from_length(6))
+  let buf = uint8_array.from_buffer(array_buffer.new(6))
   let assert Ok(_) = file |> fs_file.read_sync(buf)
-  let decoded = text_decoder.decode(uint8_array.buffer(buf))
+  let decoded = ok(bit_array.to_string(uint8_array.to_bit_array(buf)))
   should.equal(decoded, "world!")
   Ok(Nil)
 }
@@ -217,13 +225,13 @@ pub fn file_truncate_to_length_sync_success_test() {
 
   let assert Ok(_) = file |> fs_file.truncate_to_length_sync(20)
   let assert Ok(data) = amber.read_file_sync(filename)
-  should.equal(uint8_array.byte_length(data), 20)
+  should.equal(bit_array.byte_size(data), 20)
   let assert Ok(_) = file |> fs_file.truncate_to_length_sync(5)
   let assert Ok(data) = amber.read_file_sync(filename)
-  should.equal(uint8_array.byte_length(data), 5)
+  should.equal(bit_array.byte_size(data), 5)
   let assert Ok(_) = file |> fs_file.truncate_to_length_sync(-5)
   let assert Ok(data) = amber.read_file_sync(filename)
-  should.equal(uint8_array.byte_length(data), 0)
+  should.equal(bit_array.byte_size(data), 0)
 
   let assert Ok(_) = amber.remove_sync(filename)
   Ok(Nil)
@@ -243,54 +251,102 @@ pub fn file_stat_sync_success_test() {
   Ok(Nil)
 }
 
-// TODO(@han-tyumi): Implement the following tests once streams have been implemented.
-// pub fn readable_stream_test() {
-//   let filename = "test/testdata/assets/hello.txt"
-//   let file = await amber.open_sync(filename)
-//   should.be_true(file.readable instanceof readable_stream)
-//   let chunks = []
-//   for await (let chunk of file.readable) {
-//     chunks.push(chunk)
-//   }
-//   should.equal(chunks.length, 1)
-//   should.equal(chunks[0].byte_length, 12)
-// }
+pub fn readable_stream_test() {
+  let assert Ok(file) = amber.open_sync("test/testdata/assets/hello.txt")
+  use result <- promise.map(
+    file |> fs_file.readable |> readable_stream.read_bytes,
+  )
+  should.equal(result, Ok(<<"Hello world!":utf8>>))
+}
 
-// pub fn readable_stream_text_encoder_pipe_test() {
-//   let filename = "test/testdata/assets/hello.txt"
-//   let file = await amber.open_sync(filename)
-//   let readable = file.readable.pipe_through(new text_decoder_stream())
-//   let chunks = []
-//   for await (let chunk of readable) {
-//     chunks.push(chunk)
-//   }
-//   should.equal(chunks.length, 1)
-//   should.equal(chunks[0].length, 12)
-// }
+pub fn writable_stream_test() {
+  let assert Ok(path) = amber.make_temp_file_sync()
+  let assert Ok(file) = amber.open_sync_with(path, [open.Write])
+  let #(source, controller) = readable_stream.controlled()
+  let assert Ok(_) = default_controller.enqueue(controller, <<"hello ":utf8>>)
+  let assert Ok(_) = default_controller.enqueue(controller, <<"world!":utf8>>)
+  let assert Ok(_) = default_controller.close(controller)
 
-// pub fn writable_stream_test() {
-//   let path = await amber.make_temp_file()
-//   let file = await amber.open_sync(path, { write: true })
-//   should.be_true(file.writable instanceof writable_stream)
-//   let readable = new readable_stream({
-//     start(controller) {
-//       controller.enqueue(text_encoder.new().encode("hello "))
-//       controller.enqueue(text_encoder.new().encode("world!"))
-//       controller.close()
-//     },
-//   })
-//   await readable.pipe_to(file.writable)
-//   let res = await amber.read_text_file(path)
-//   should.equal(res, "hello world!")
-// }
+  use result <- promise.map(
+    source
+    |> readable_stream.pipe_to(
+      fs_file.writable(file),
+      with: readable_stream.pipe_options(),
+    ),
+  )
+  should.equal(result, Ok(Nil))
+  should.equal(amber.read_text_file_sync(path), Ok("hello world!"))
+}
+
+pub fn write_sliced_bit_array_test() {
+  let assert Ok(path) = amber.make_temp_file_sync()
+  let assert <<_:size(4), sliced:bits>> = <<0x01, 0x23, 0x45>>
+  let assert <<byte_aligned:bytes-size(2), rest:bits>> = sliced
+
+  let assert Ok(_) = amber.write_file_sync(path, byte_aligned)
+  should.equal(amber.read_file_sync(path), Ok(<<0x12, 0x34>>))
+
+  let assert Ok(_) = amber.write_file_sync(path, rest)
+  should.equal(amber.read_file_sync(path), Ok(<<0x50>>))
+}
+
+pub fn write_file_sync_with_test() {
+  let assert Ok(path) = amber.make_temp_file_sync()
+  let assert Ok(_) = amber.write_file_sync(path, <<1, 2>>)
+  let assert Ok(_) =
+    amber.write_file_sync_with(path, <<3>>, [write_file.Append])
+  should.equal(amber.read_file_sync(path), Ok(<<1, 2, 3>>))
+}
+
+pub fn utime_sync_test() {
+  let assert Ok(path) = amber.make_temp_file_sync()
+  let accessed = timestamp.from_unix_seconds_and_nanoseconds(1_700_000_000, 0)
+  let modified =
+    timestamp.from_unix_seconds_and_nanoseconds(1_600_000_000, 123_456_789)
+
+  let assert Ok(_) = amber.utime_sync(path, atime: accessed, mtime: modified)
+  let assert Ok(file_info) = amber.stat_sync(path)
+  should.equal(file_info.atime, Some(accessed))
+  should.equal(
+    file_info.mtime,
+    Some(timestamp.from_unix_seconds_and_nanoseconds(1_600_000_000, 123_000_000)),
+  )
+}
+
+pub fn utime_sync_before_epoch_test() {
+  let assert Ok(path) = amber.make_temp_file_sync()
+  let time = timestamp.from_unix_seconds(-86_400)
+
+  let assert Ok(_) = amber.utime_sync(path, atime: time, mtime: time)
+  let assert Ok(file_info) = amber.stat_sync(path)
+  should.equal(file_info.mtime, Some(time))
+}
+
+pub fn utime_sync_out_of_range_test() {
+  let assert Ok(path) = amber.make_temp_file_sync()
+  let time = timestamp.from_unix_seconds(100_000_000 * 86_400 + 1)
+  let assert Error(error.Other(_)) =
+    amber.utime_sync(path, atime: time, mtime: time)
+}
+
+pub fn fs_file_utime_sync_test() {
+  let assert Ok(path) = amber.make_temp_file_sync()
+  use file <- fs_file.using(amber.open_sync_with(path, [open.Write]))
+  let time = timestamp.from_unix_seconds(1_000_000_000)
+
+  let assert Ok(_) = fs_file.utime_sync(file, atime: time, mtime: time)
+  let assert Ok(file_info) = fs_file.stat_sync(file)
+  should.equal(file_info.mtime, Some(time))
+  Ok(Nil)
+}
 
 pub fn read_text_file_non_utf8_test() {
   let assert Ok(path) = amber.make_temp_file_sync()
   use file <- fs_file.using(amber.open_sync_with(path, [open.Write]))
   let assert Ok(_) =
     file
-    |> fs_file.write_sync(text_encoder.encode("hello "))
-  let assert Ok(_) = file |> fs_file.write_sync(uint8_array.from_list([0xC0]))
+    |> fs_file.write_sync(<<"hello ":utf8>>)
+  let assert Ok(_) = file |> fs_file.write_sync(<<0xC0>>)
 
   let assert Ok(res_sync) = amber.read_text_file_sync(path)
   should.equal(res_sync, "hello \u{fffd}")
@@ -324,7 +380,7 @@ pub fn fs_file_datasync_sync_success_test() {
   let filename = temp_dir <> "/test_fdatasync_sync.txt"
   let assert Ok(file) =
     amber.open_sync_with(filename, [open.Read, open.Write, open.Create])
-  let data = ok(uint8_array.from_length(64))
+  let data = <<0:size(512)>>
   let assert Ok(_) = file |> fs_file.write_sync(data)
   let assert Ok(_) = file |> fs_file.sync_data_sync()
   let assert Ok(contents) = amber.read_file_sync(filename)

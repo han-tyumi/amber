@@ -1,7 +1,9 @@
 import type * as $conn from "$/amber/amber/conn.mjs";
 import { fromPromise, fromThrows } from "~/amber/error.ts";
 import { toNetAddr } from "~/amber/net_addr.ts";
+import { fromBitArray } from "~/utils/bit_array.ts";
 import { toOption } from "~/utils/option.ts";
+import { toBitArrayReadable, toBitArrayWritable } from "~/utils/stream.ts";
 
 export type Conn$ = Deno.Conn<Deno.NetAddr>;
 
@@ -10,7 +12,7 @@ export const read: typeof $conn.read = (conn, p) => {
 };
 
 export const write: typeof $conn.write = (conn, p) => {
-  return fromPromise(conn.write(p));
+  return fromPromise(conn.write(fromBitArray(p)));
 };
 
 export const close: typeof $conn.close = (conn) => {
@@ -40,9 +42,9 @@ export const unref: typeof $conn.unref = (conn) => {
 };
 
 export const readable: typeof $conn.readable = (conn) => {
-  return conn.readable;
+  return toBitArrayReadable(conn.readable);
 };
 
 export const writable: typeof $conn.writable = (conn) => {
-  return conn.writable;
+  return toBitArrayWritable(conn.writable);
 };

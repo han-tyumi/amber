@@ -1,7 +1,8 @@
 import amber/error.{type Error}
 import amber/net_addr.{type NetAddr}
+import amber/response_body.{type ResponseBody}
+import gleam/http/response.{type Response}
 import gossamer/abort_signal.{type AbortSignal}
-import gossamer/response.{type Response}
 
 pub type ServeOption {
   Port(Int)
@@ -15,5 +16,8 @@ pub type ServeOption {
   ReusePort
   Signal(AbortSignal)
   OnListen(fn(NetAddr) -> Nil)
-  OnError(fn(Error) -> Response)
+  /// Builds the response to send when the handler fails, or when the response
+  /// it returned can't be sent, such as one with an invalid status.
+  ///
+  OnError(fn(Error) -> Response(ResponseBody))
 }

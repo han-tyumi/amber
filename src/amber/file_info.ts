@@ -1,5 +1,6 @@
 import * as $fileInfo from "$/amber/amber/file_info.mjs";
-import { toOption } from "~/utils/option.ts";
+import { mapOption, toOption } from "~/utils/option.ts";
+import { toTimestamp } from "~/utils/time.ts";
 
 export function toGleamFileInfo(fileInfo: Deno.FileInfo): $fileInfo.FileInfo {
   return $fileInfo.FileInfo$FileInfo(
@@ -7,9 +8,9 @@ export function toGleamFileInfo(fileInfo: Deno.FileInfo): $fileInfo.FileInfo {
     fileInfo.isDirectory,
     fileInfo.isSymlink,
     fileInfo.size,
-    toOption(fileInfo.mtime),
-    toOption(fileInfo.atime),
-    toOption(fileInfo.birthtime),
+    mapOption(fileInfo.mtime, toTimestamp),
+    mapOption(fileInfo.atime, toTimestamp),
+    mapOption(fileInfo.birthtime, toTimestamp),
     fileInfo.dev,
     toOption(fileInfo.ino),
     toOption(fileInfo.mode),

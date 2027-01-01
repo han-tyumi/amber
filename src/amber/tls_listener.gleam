@@ -1,7 +1,7 @@
 import amber/conn/tls_conn.{type TlsConn}
 import amber/error.{type Error}
 import amber/net_addr.{type NetAddr}
-import gossamer/promise.{type Promise}
+import gleam/javascript/promise.{type Promise}
 
 /// Specialized listener that accepts TLS connections.
 ///

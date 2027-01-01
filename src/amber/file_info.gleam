@@ -1,5 +1,5 @@
 import gleam/option.{type Option}
-import gossamer/date.{type Date}
+import gleam/time/timestamp.{type Timestamp}
 
 /// Provides information about a file and is returned by
 /// [`amber.stat_sync`](../amber.html#stat_sync) and
@@ -28,17 +28,17 @@ pub type FileInfo {
     /// field from `stat` on Linux/Mac OS and `ftLastWriteTime` on Windows. This
     /// may not be available on all platforms.
     ///
-    mtime: Option(Date),
+    mtime: Option(Timestamp),
     /// The last access time of the file. This corresponds to the `atime`
     /// field from `stat` on Unix and `ftLastAccessTime` on Windows. This may not
     /// be available on all platforms.
     ///
-    atime: Option(Date),
+    atime: Option(Timestamp),
     /// The creation time of the file. This corresponds to the `birthtime`
     /// field from `stat` on Mac/BSD and `ftCreationTime` on Windows. This may
     /// not be available on all platforms.
     ///
-    birthtime: Option(Date),
+    birthtime: Option(Timestamp),
     /// ID of the device containing the file.
     ///
     dev: Int,

@@ -1,10 +1,10 @@
 import amber/error.{type Error}
 import amber/net_addr.{type NetAddr}
+import gleam/javascript/promise.{type Promise}
 import gleam/option.{type Option}
-import gossamer/promise.{type Promise}
-import gossamer/readable_stream.{type ReadableStream}
+import gossamer/stream/readable_stream.{type ReadableStream}
+import gossamer/stream/writable_stream.{type WritableStream}
 import gossamer/uint8_array.{type Uint8Array}
-import gossamer/writable_stream.{type WritableStream}
 
 @external(javascript, "./conn.type.ts", "Conn$")
 pub type Conn
@@ -26,15 +26,15 @@ pub fn read(
   into p: Uint8Array,
 ) -> Promise(Result(Option(Int), Error))
 
-/// Write the contents of the array buffer (`p`) to the connection.
+/// Write the bytes in `p` to the connection.
 ///
 /// Resolves to the number of bytes written.
 ///
-/// **It is not guaranteed that the full buffer will be written in a single
-/// call.**
+/// **It is not guaranteed that all the bytes will be written in a single
+/// call.** A partial last byte is padded with zero bits.
 ///
 @external(javascript, "./conn.ffi.mjs", "write")
-pub fn write(conn: Conn, from p: Uint8Array) -> Promise(Result(Int, Error))
+pub fn write(conn: Conn, from p: BitArray) -> Promise(Result(Int, Error))
 
 /// Closes the connection, freeing the resource.
 ///
@@ -68,7 +68,7 @@ pub fn ref(conn: Conn) -> Nil
 pub fn unref(conn: Conn) -> Nil
 
 @external(javascript, "./conn.ffi.mjs", "readable")
-pub fn readable(of conn: Conn) -> ReadableStream(Uint8Array)
+pub fn readable(of conn: Conn) -> ReadableStream(BitArray)
 
 @external(javascript, "./conn.ffi.mjs", "writable")
-pub fn writable(of conn: Conn) -> WritableStream(Uint8Array)
+pub fn writable(of conn: Conn) -> WritableStream(BitArray)

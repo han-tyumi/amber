@@ -124,11 +124,6 @@ Parts of the current API do not follow the pages below:
 - Some one-argument functions are labeled, such as `serve.addr(of server:)`.
 - Most functions with several arguments leave the first one unlabeled, and
   `add_signal_listener` labels its event handler.
-- Times are gossamer `Date` values or `Int` seconds rather than Gleam time
-  types.
-- Promises are gossamer's rather than `gleam_javascript`'s. New bindings keep
-  this one: see
-  [API mapping](docs/contributing/api-mapping.md#gleam-types-first).
 
 New and reworked bindings follow the pages. A function that joins an existing
 family, such as the async twin of a `_sync` function, follows its family until

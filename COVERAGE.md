@@ -13,7 +13,7 @@ namespace categories.
 ## Deno Version
 
 The [README badge](README.md) shows the minimum Deno version, which is measured
-against the test suite. Developed and tested against **Deno 2.7**.
+against the test suite. Developed and tested against **Deno 2.9**.
 
 ## Legend
 
@@ -128,7 +128,7 @@ against the test suite. Developed and tested against **Deno 2.7**.
 | --------------------- | ------ | ------------- | ---------------------------- |
 | Deno.serve            | ✅     | `amber/serve` | Including HTTPS via Cert/Key |
 | Deno.HttpServer       | ✅     | `amber/serve` | Including shutdown()         |
-| Deno.upgradeWebSocket | ✅     | `amber`       |                              |
+| Deno.upgradeWebSocket | ✅     | `amber`       | Events through `OnEvent`     |
 
 ## Subprocess
 

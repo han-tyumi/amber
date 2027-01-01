@@ -1,44 +1,43 @@
 import amber/error.{type Error}
-import gossamer/promise.{type Promise}
-import gossamer/uint8_array.{type Uint8Array}
-import gossamer/writable_stream.{type WritableStream}
+import gleam/javascript/promise.{type Promise}
+import gossamer/stream/writable_stream.{type WritableStream}
 
-/// Write the contents of the array buffer (`p`) to `stdout`.
+/// Write the bytes in `p` to `stdout`.
 ///
 /// Resolves to the number of bytes written.
 ///
-/// **It is not guaranteed that the full buffer will be written in a single
-/// call.**
+/// **It is not guaranteed that all the bytes will be written in a single
+/// call.** A partial last byte is padded with zero bits.
 ///
 /// ## Examples
 ///
 /// ```gleam
-/// let data = text_encoder.encode("Hello world")
-/// use result <- promise.then(stdout.write(data))
+/// let data = <<"Hello world":utf8>>
+/// use result <- promise.map(stdout.write(data))
 /// let assert Ok(bytes_written) = result
 /// // bytes_written == 11
 /// ```
 ///
 @external(javascript, "./stdout.ffi.mjs", "write")
-pub fn write(p: Uint8Array) -> Promise(Result(Int, Error))
+pub fn write(p: BitArray) -> Promise(Result(Int, Error))
 
-/// Synchronously write the contents of the array buffer (`p`) to `stdout`.
+/// Synchronously write the bytes in `p` to `stdout`.
 ///
 /// Returns the number of bytes written.
 ///
-/// **It is not guaranteed that the full buffer will be written in a single
-/// call.**
+/// **It is not guaranteed that all the bytes will be written in a single
+/// call.** A partial last byte is padded with zero bits.
 ///
 /// ## Examples
 ///
 /// ```gleam
-/// let data = text_encoder.encode("Hello world")
+/// let data = <<"Hello world":utf8>>
 /// let assert Ok(bytes_written) = stdout.write_sync(data)
 /// // bytes_written == 11
 /// ```
 ///
 @external(javascript, "./stdout.ffi.mjs", "write_sync")
-pub fn write_sync(p: Uint8Array) -> Result(Int, Error)
+pub fn write_sync(p: BitArray) -> Result(Int, Error)
 
 /// Closes `stdout`, freeing the resource.
 ///
@@ -54,7 +53,7 @@ pub fn close() -> Result(Nil, Error)
 /// A writable stream interface to `stdout`.
 ///
 @external(javascript, "./stdout.ffi.mjs", "writable")
-pub fn writable() -> WritableStream(Uint8Array)
+pub fn writable() -> WritableStream(BitArray)
 
 /// Checks if `stdout` is a TTY (terminal).
 ///

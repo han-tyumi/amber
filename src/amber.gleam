@@ -37,10 +37,12 @@ import amber/version.{type Version}
 import amber/watch_fs.{type WatchFsOption}
 import amber/web_socket_upgrade.{type WebSocketUpgrade}
 import amber/write_file.{type WriteFileOption}
+import gleam/fetch.{type FetchBody}
+import gleam/http/request.{type Request}
+import gleam/javascript/promise.{type Promise}
 import gleam/option.{type Option}
-import gossamer/promise.{type Promise}
-import gossamer/request.{type Request}
-import gossamer/uint8_array.{type Uint8Array}
+import gleam/time/duration.{type Duration}
+import gleam/time/timestamp.{type Timestamp}
 
 // File System
 
@@ -124,7 +126,7 @@ pub fn rename_sync(
 pub fn read_text_file_sync(path: String) -> Result(String, Error)
 
 @external(javascript, "./amber.ffi.mjs", "read_file_sync")
-pub fn read_file_sync(path: String) -> Result(Uint8Array, Error)
+pub fn read_file_sync(path: String) -> Result(BitArray, Error)
 
 /// Resolves the given path to an absolute path, resolving all symlinks along
 /// the way.
@@ -156,13 +158,13 @@ pub fn stat_sync(path: String) -> Result(FileInfo, Error)
 @external(javascript, "./amber.ffi.mjs", "write_file_sync")
 pub fn write_file_sync(
   to path: String,
-  contents data: Uint8Array,
+  contents data: BitArray,
 ) -> Result(Nil, Error)
 
 @external(javascript, "./amber.ffi.mjs", "write_file_sync_with")
 pub fn write_file_sync_with(
   to path: String,
-  contents data: Uint8Array,
+  contents data: BitArray,
   with options: List(WriteFileOption),
 ) -> Result(Nil, Error)
 
@@ -215,13 +217,16 @@ pub fn symlink_sync_with(
 ) -> Result(Nil, Error)
 
 /// Changes the access and modification times of the file at the given path.
-/// Timestamps are Unix timestamps in seconds.
+/// Anything below a millisecond is dropped.
+///
+/// Returns `Error(Other(_))` if a timestamp is more than 100,000,000 days from
+/// the Unix epoch.
 ///
 @external(javascript, "./amber.ffi.mjs", "utime_sync")
 pub fn utime_sync(
   path: String,
-  atime atime: Int,
-  mtime mtime: Int,
+  atime atime: Timestamp,
+  mtime mtime: Timestamp,
 ) -> Result(Nil, Error)
 
 /// Returns the process file mode creation mask.
@@ -446,14 +451,43 @@ pub fn resolve_dns_txt_with(
 /// and `Response`. The original request must be responded to with the
 /// returned response for the upgrade to be successful.
 ///
+/// The socket can send and close, but its events can't be observed. To receive
+/// messages, use [`upgrade_web_socket_with`](#upgrade_web_socket_with) and
+/// [`OnEvent`](./amber/upgrade_web_socket_option.html#UpgradeWebSocketOption).
+///
+/// Returns an error if the request did not ask for a WebSocket upgrade, or if
+/// its body is not the one the server received.
+///
 @external(javascript, "./amber.ffi.mjs", "upgrade_web_socket")
-pub fn upgrade_web_socket(request: Request) -> Result(WebSocketUpgrade, Error)
+pub fn upgrade_web_socket(
+  request: Request(FetchBody),
+) -> Result(WebSocketUpgrade, Error)
 
 /// Upgrade an incoming HTTP request to a WebSocket with options.
 ///
+/// ## Examples
+///
+/// ```gleam
+/// serve.serve(fn(request, _info) {
+///   let assert Ok(upgrade) =
+///     amber.upgrade_web_socket_with(request, [
+///       upgrade_web_socket_option.OnEvent(fn(event, socket) {
+///         case event {
+///           web_socket.Text(message) -> {
+///             let assert Ok(_) = web_socket.send_text(socket, message)
+///             Nil
+///           }
+///           _ -> Nil
+///         }
+///       }),
+///     ])
+///   promise.resolve(upgrade.response)
+/// })
+/// ```
+///
 @external(javascript, "./amber.ffi.mjs", "upgrade_web_socket_with")
 pub fn upgrade_web_socket_with(
-  request: Request,
+  request: Request(FetchBody),
   with options: List(UpgradeWebSocketOption),
 ) -> Result(WebSocketUpgrade, Error)
 
@@ -508,8 +542,10 @@ pub fn memory_usage() -> MemoryUsage
 @external(javascript, "./amber.ffi.mjs", "os_release")
 pub fn os_release() -> Result(String, Error)
 
+/// Returns how long the operating system has been running, in whole seconds.
+///
 @external(javascript, "./amber.ffi.mjs", "os_uptime")
-pub fn os_uptime() -> Result(Int, Error)
+pub fn os_uptime() -> Result(Duration, Error)
 
 /// Makes the timer with the given ID block the event loop from finishing.
 ///

@@ -1,8 +1,8 @@
 import amber/error.{type Error}
 import amber/set_raw.{type SetRawOption}
+import gleam/javascript/promise.{type Promise}
 import gleam/option.{type Option}
-import gossamer/promise.{type Promise}
-import gossamer/readable_stream.{type ReadableStream}
+import gossamer/stream/readable_stream.{type ReadableStream}
 import gossamer/uint8_array.{type Uint8Array}
 
 /// Read the incoming data from `stdin` into an array buffer (`p`).
@@ -20,12 +20,13 @@ import gossamer/uint8_array.{type Uint8Array}
 ///
 /// ```gleam
 /// // If the text "hello world" is piped into the script:
-/// let assert Ok(buf) = uint8_array.from_length(100)
-/// use result <- promise.then(stdin.read(buf))
+/// let buf = uint8_array.from_buffer(array_buffer.new(100))
+/// use result <- promise.map(stdin.read(buf))
 /// let assert Ok(bytes_read) = result
 /// // bytes_read == Some(11)
-/// let text = text_decoder.decode(uint8_array.buffer(buf))
-/// // text == "hello world"
+/// let assert Ok(data) =
+///   uint8_array.to_bit_array(buf) |> bit_array.slice(at: 0, take: 11)
+/// // data == <<"hello world":utf8>>
 /// ```
 ///
 @external(javascript, "./stdin.ffi.mjs", "read")
@@ -47,11 +48,12 @@ pub fn read(p: Uint8Array) -> Promise(Result(Option(Int), Error))
 ///
 /// ```gleam
 /// // If the text "hello world" is piped into the script:
-/// let assert Ok(buf) = uint8_array.from_length(100)
+/// let buf = uint8_array.from_buffer(array_buffer.new(100))
 /// let assert Ok(bytes_read) = stdin.read_sync(buf)
 /// // bytes_read == Some(11)
-/// let text = text_decoder.decode(uint8_array.buffer(buf))
-/// // text == "hello world"
+/// let assert Ok(data) =
+///   uint8_array.to_bit_array(buf) |> bit_array.slice(at: 0, take: 11)
+/// // data == <<"hello world":utf8>>
 /// ```
 ///
 @external(javascript, "./stdin.ffi.mjs", "read_sync")
@@ -71,7 +73,7 @@ pub fn close() -> Result(Nil, Error)
 /// A readable stream interface to `stdin`.
 ///
 @external(javascript, "./stdin.ffi.mjs", "readable")
-pub fn readable() -> ReadableStream(Uint8Array)
+pub fn readable() -> ReadableStream(BitArray)
 
 /// Set TTY to be under raw mode or not. In raw mode, characters are read and
 /// returned as is, without being processed. All special processing of
