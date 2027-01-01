@@ -163,7 +163,7 @@ export const using_: typeof $fsFile.using = <T>(
   fileResult: Result<Deno.FsFile, Error$>,
   fun: (file: Deno.FsFile) => Result<T, Error$>,
 ): Result<T, Error$> => {
-  return $result.then$(fileResult, (file) => {
+  return $result.try$(fileResult, (file) => {
     using usedFile = file;
     return fun(usedFile);
   });

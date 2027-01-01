@@ -4,6 +4,7 @@ import amber/child_process
 import amber/command
 import amber/command/command_option
 import amber/command/command_output.{CommandOutput}
+import amber/env
 import amber/error
 import amber/fs_file
 import amber/make_temp
@@ -613,6 +614,7 @@ pub fn command_sync_env_test() {
 
 pub fn command_sync_clear_env_test() {
   let assert Ok(exec_path) = amber.exec_path()
+  let assert Ok(Nil) = env.set("AMBER_PARENT_ONLY", "1")
 
   let assert Ok(CommandOutput(stdout:, ..)) =
     command.new_with(exec_path, [
@@ -626,11 +628,10 @@ pub fn command_sync_clear_env_test() {
     text_decoder.decode(stdout |> uint8_array.buffer())
     |> json.parse()
 
-  // can't check for object equality because the OS may set additional env
-  // vars for processes, so we check if PATH isn't present as that is a common
-  // env var across OS's and isn't set for processes.
+  // Object equality can't be checked, as the OS and Deno may add variables of
+  // their own to a child process.
   should.equal(obj |> dict.get("FOO"), Ok(json.String("23147")))
-  should.be_false(obj |> dict.has_key("PATH"))
+  should.be_false(obj |> dict.has_key("AMBER_PARENT_ONLY"))
 }
 
 pub fn command_sync_uid_test() {
