@@ -33,6 +33,7 @@ Much of the current API predates these rules. Before copying nearby code, read
 | `just build`            | Builds the FFI and the Gleam.            |
 | `just check`            | Type-checks the TypeScript.              |
 | `just test`             | Runs the tests.                          |
+| `just gate`             | Clean build, type checks, lint, tests.   |
 | `just format`           | Formats TypeScript, docs and Gleam.      |
 | `just docs`             | Builds the Gleam docs.                   |
 | `just clean`            | Removes build output.                    |
