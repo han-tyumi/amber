@@ -1,0 +1,18 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    "helpers:pinGitHubActionDigests",
+    "group:allNonMajor",
+    "schedule:monthly",
+    ":semanticCommitTypeAll(chore)"
+  ],
+  "minimumReleaseAge": "7 days",
+  "packageRules": [
+    {
+      "description": "amber is a library: an in-range update moves only the lock, and an out-of-range update replaces the range in gleam.toml.",
+      "matchManagers": ["gleam"],
+      "rangeStrategy": "update-lockfile"
+    }
+  ]
+}
