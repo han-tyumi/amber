@@ -20,7 +20,7 @@ import gossamer/uint8_array.{type Uint8Array}
 ///
 /// ```gleam
 /// // If the text "hello world" is piped into the script:
-/// let buf = uint8_array.from_length(100)
+/// let assert Ok(buf) = uint8_array.from_length(100)
 /// use result <- promise.then(stdin.read(buf))
 /// let assert Ok(bytes_read) = result
 /// // bytes_read == Some(11)
@@ -47,7 +47,7 @@ pub fn read(p: Uint8Array) -> Promise(Result(Option(Int), Error))
 ///
 /// ```gleam
 /// // If the text "hello world" is piped into the script:
-/// let buf = uint8_array.from_length(100)
+/// let assert Ok(buf) = uint8_array.from_length(100)
 /// let assert Ok(bytes_read) = stdin.read_sync(buf)
 /// // bytes_read == Some(11)
 /// let text = text_decoder.decode(uint8_array.buffer(buf))
