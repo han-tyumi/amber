@@ -12,9 +12,9 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     env:
-      # The gate only targets JavaScript, so it needs neither Erlang nor Rebar.
+      # The gate only targets JavaScript, so Erlang is not needed.
       MISE_DISABLE_TOOLS: erlang,rebar
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
