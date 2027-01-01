@@ -42,36 +42,6 @@ Further documentation can be found at <https://hexdocs.pm/amber>.
 
 ## Contributing
 
-### Prerequisites
-
-- [Deno](https://docs.deno.com/runtime/getting_started/installation/)
-- [Erlang](https://www.erlang.org/downloads)
-- [Gleam](https://gleam.run/install/)
-- [Just](https://just.systems/man/en/installation.html)
-- [Lefthook](https://lefthook.dev/#how-to-install-lefthook)
-- [Rebar3](https://rebar3.org/docs/getting-started/)
-- [Watchexec](https://github.com/watchexec/watchexec#install)
-
-_Tip_: These can also be installed via
-[mise](https://mise.jdx.dev/getting-started.html) or
-[asdf](https://asdf-vm.com/guide/getting-started.html), which read from
-`.tool-versions`.
-
-### Initial Setup
-
-```sh
-just
-```
-
-### Development
-
-```sh
-just watch build test
-```
-
-Before opening a pull request, run the same checks as CI: a clean build, type
-checks, lint and tests.
-
-```sh
-just gate
-```
+See
+[CONTRIBUTING.md](https://github.com/han-tyumi/amber/blob/main/CONTRIBUTING.md)
+for setup and the conventions new bindings follow.
