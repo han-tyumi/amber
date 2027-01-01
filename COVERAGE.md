@@ -12,9 +12,8 @@ namespace categories.
 
 ## Deno Version
 
-Requires **Deno >= 2.2.10** (for explicit resource management syntax). Developed
-and tested against **Deno 2.7**. Each amber release will note the Deno version
-it was tested against.
+The [README badge](README.md) shows the minimum Deno version, which is measured
+against the test suite. Developed and tested against **Deno 2.7**.
 
 ## Legend
 

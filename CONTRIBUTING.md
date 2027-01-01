@@ -33,21 +33,52 @@ just watch build test
 ## Checks
 
 Before each commit, `lefthook.yml` runs the Gleam check and formatter, the Deno
-check, linter and formatter, and the tests. CI (`.github/workflows/test.yml`)
-runs only `just bootstrap test`, so a lint, format or TypeScript type error is
-caught only on your machine.
+check, linter and formatter, and the tests. `just gate` runs what CI runs: a
+clean build, type check, lint, tests, docs, and a check that the README badge
+matches `runtime.toml`. CI (`.github/workflows/test.yml`) does not check
+formatting, so a format error is caught only on your machine.
 
 ## Commits and releases
 
 Commit messages follow
 [Conventional Commits](https://www.conventionalcommits.org/). Pull requests are
 squash-merged with the pull request title as the subject, so the title follows
-it too.
+it too: `fix:` releases a patch, `feat:` a minor, and `!` or a
+`BREAKING CHANGE:` footer a major. Titles such as `ci:`, `docs:` and `chore:`
+release nothing. For a changelog entry that needs more than a title, add a
+[change file](https://knope.tech/reference/concepts/change-file/) with
+`knope document-change`.
 
-The maintainer releases from a clean `main` with `knope release`. The steps are
-in `knope.toml`: they push, create the GitHub release and publish to Hex.
-[Knope](https://knope.tech/installation/) is installed separately, as it is not
-in `.tool-versions`.
+[Knope Bot](https://knope.tech/reference/knope-bot-github-app/features/) keeps a
+release pull request open with the next version and its changelog. Merging it is
+the only approval: the bot tags the commit and creates the GitHub release, then
+the `release` workflow runs `just gate` and publishes to Hex.
+
+If that workflow did not start or failed, open Actions → **release** → **Run
+workflow** and pick the release's `v*` tag. `main` is accepted too, but may
+already hold commits newer than the tag.
+
+To release from a local checkout instead, sign in with `gleam hex authenticate`,
+then run this on a clean `main`:
+
+```sh
+GITHUB_TOKEN="$(gh auth token)" knope release
+```
+
+The `release` workflow ignores releases the bot did not create, so this does not
+publish twice. [Knope](https://knope.tech/installation/) is installed
+separately, as it is not in `.tool-versions`.
+
+### One-time setup
+
+1. Install [Knope Bot](https://github.com/marketplace/knope-bot) on this
+   repository.
+2. Create a `hex` environment (Settings → Environments), limited to `main` and
+   `v*` tags.
+3. On [hex.pm](https://hex.pm/), create an API key that can publish only
+   `amber`, and add it to that environment as the secret `HEXPM_API_KEY`.
+4. In Settings → General, allow only squash merging, with "Pull request title
+   and description" as the commit message.
 
 ## Adding a binding
 
@@ -65,9 +96,19 @@ in `.tool-versions`.
 
 ### Deno version
 
-Amber supports Deno 2.2.10 and newer. A binding that needs a newer Deno raises
-that minimum in both the README badge and [COVERAGE.md](COVERAGE.md), and is a
-breaking change.
+The Deno badge in the [README](README.md) shows the oldest version on which the
+tests pass, as recorded in `runtime.toml`. After changing bindings or
+dependencies, measure it again:
+
+```sh
+just floors
+```
+
+This installs Deno versions through [mise](https://mise.jdx.dev/), moves the
+minimum up or down as needed, and updates `runtime.toml` and the badge. A
+binding that needs a newer Deno raises that minimum, and is a breaking change. A
+change to the minimum needs a change file that names the new one: a patch when
+it is lowered, a major when it is raised.
 
 ## Existing code
 
