@@ -1,6 +1,6 @@
 import amber/error.{type Error}
 import amber/net_addr.{type NetAddr}
-import amber/serve/response_body.{type ResponseBody}
+import amber/response_body.{type ResponseBody}
 import gleam/http/response.{type Response}
 import gossamer/abort_signal.{type AbortSignal}
 

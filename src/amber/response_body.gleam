@@ -1,5 +1,5 @@
 //// The body of a response sent by a server from
-//// [`amber/serve`](../serve.html).
+//// [`amber/serve`](./serve.html).
 
 import gleam/fetch.{type FetchBody}
 import gossamer/stream/readable_stream.{type ReadableStream}

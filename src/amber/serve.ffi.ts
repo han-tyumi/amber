@@ -1,10 +1,14 @@
 import type * as $serve from "$/amber/amber/serve.mjs";
 import * as $serveHandlerInfo from "$/amber/amber/serve/serve_handler_info.mjs";
 import * as $serveOption from "$/amber/amber/serve/serve_option.mjs";
+import { FetchError$UnableToReadBody } from "$/gleam_fetch/gleam/fetch.mjs";
+import * as $request from "$/gleam_http/gleam/http/request.mjs";
+import { Result$Error, Result$Ok } from "$/prelude.mjs";
 import { fromPromise, fromThrows, toError$ } from "~/amber/error.ts";
 import { fromResponse$, toRequest$ } from "~/amber/http.ts";
 import { toNetAddr } from "~/amber/net_addr.ts";
 import { toArray } from "~/utils/list.ts";
+import { toBitArrayReadable } from "~/utils/stream.ts";
 
 export type HttpServer$ = Deno.HttpServer<Deno.NetAddr>;
 
@@ -82,4 +86,12 @@ export const serve_with: typeof $serve.serve_with = (options, handler) => {
   return fromThrows(() =>
     Deno.serve(toServeOptions(toArray(options)), toServeHandler(handler))
   );
+};
+
+export const stream_body: typeof $serve.stream_body = (request) => {
+  const source: Request | Response = $request.Request$Request$body(request);
+  if (source.bodyUsed || source.body?.locked) {
+    return Result$Error(FetchError$UnableToReadBody());
+  }
+  return Result$Ok(toBitArrayReadable(source.body ?? new Blob().stream()));
 };

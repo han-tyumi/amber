@@ -2,8 +2,8 @@ import amber
 import amber/conn
 import amber/conn/tcp_conn
 import amber/net_addr.{type NetAddr}
+import amber/response_body
 import amber/serve
-import amber/serve/response_body
 import amber/serve/serve_option
 import gleam/bit_array
 import gleam/dynamic/decode
@@ -21,6 +21,7 @@ import gossamer/abort_signal
 import gossamer/fetch_extra
 import gossamer/stream/readable_stream
 import gossamer/stream/readable_stream/default_controller
+import gossamer/stream/readable_stream/reader
 
 const serve_port = 4511
 
@@ -186,6 +187,65 @@ pub fn read_interrupted_body_test() {
   should.equal(result, Error(UnableToReadBody))
 }
 
+pub fn stream_body_test() {
+  let #(chunks, resolve_chunks) = promise.start()
+  use addr <- with_server([], fn(request, _info) {
+    let assert Ok(stream) = serve.stream_body(request)
+    let assert Ok(stream_reader) = readable_stream.get_reader(stream)
+    use first <- promise.await(reader.read(stream_reader))
+    resolve_chunks(first)
+    should.equal(serve.stream_body(request), Error(UnableToReadBody))
+    use second <- promise.await(reader.read(stream_reader))
+    use end <- promise.map(reader.read(stream_reader))
+    should.equal(second, Ok(Some(<<"two":utf8>>)))
+    should.equal(end, Ok(None))
+    text_response(200, "")
+  })
+
+  use result <- promise.await(amber.connect(addr.port))
+  let assert Ok(tcp) = result
+  let client = tcp_conn.to_conn(tcp)
+  use _ <- promise.await(
+    conn.write(client, <<
+      "POST / HTTP/1.1\r\nHost: localhost\r\nContent-Length: 6\r\n":utf8,
+      "Connection: close\r\n\r\none":utf8,
+    >>),
+  )
+  use first <- promise.await(chunks)
+  should.equal(first, Ok(Some(<<"one":utf8>>)))
+
+  use _ <- promise.await(conn.write(client, <<"two":utf8>>))
+  use result <- promise.map(readable_stream.read_text(conn.readable(client)))
+  let assert Ok(received) = result
+  should.be_true(string.starts_with(received, "HTTP/1.1 200"))
+}
+
+pub fn stream_body_as_response_test() {
+  use addr <- with_server([], fn(request, _info) {
+    let assert Ok(stream) = serve.stream_body(request)
+    response.new(200)
+    |> response.set_body(response_body.Stream(stream))
+    |> promise.resolve
+  })
+
+  use body <- promise.await(post(addr, <<"echo":utf8>>))
+  should.equal(body, #(200, <<"echo":utf8>>))
+
+  use no_body <- promise.map(get(addr))
+  should.equal(no_body, #(200, <<>>))
+}
+
+pub fn stream_body_after_read_test() {
+  use addr <- with_server([], fn(request, _info) {
+    use _ <- promise.map(serve.read_text_body(request))
+    should.equal(serve.stream_body(request), Error(UnableToReadBody))
+    text_response(200, "")
+  })
+
+  use #(status, _) <- promise.map(post(addr, <<"body":utf8>>))
+  should.equal(status, 200)
+}
+
 pub fn stream_response_test() {
   use addr <- with_server([], fn(_request, _info) {
     let chunks = list.map(["one ", "two ", "three"], bit_array.from_string)
@@ -295,23 +355,53 @@ pub fn invalid_response_reaches_on_error_test() {
   should.equal(already_read, #(500, <<"oops":utf8>>))
 }
 
-pub fn malformed_request_url_test() {
+pub fn malformed_host_test() {
   use addr <- with_server([], fn(request, _info) {
-    let text = request.host <> " " <> request.path
+    let query = option.unwrap(request.query, "no query")
+    let text = string.join([request.host, request.path, query], " ")
     promise.resolve(text_response(200, text))
   })
 
-  use malformed_host <- promise.await(send_raw(
-    addr,
-    "GET /path HTTP/1.1\r\nHost: a b\r\nConnection: close\r\n\r\n",
-  ))
-  should.be_true(string.ends_with(malformed_host, "localhost /path"))
+  let hosts = ["a b", "a/b?c", "a?b", "a#b", "user@a", "a\\b", "/", "é/b"]
+  use responses <- promise.map(
+    promise.await_list(
+      list.map(hosts, fn(host) {
+        send_raw(
+          addr,
+          "GET /path?key=value HTTP/1.1\r\nHost: "
+            <> host
+            <> "\r\nConnection: close\r\n\r\n",
+        )
+      }),
+    ),
+  )
+  list.each(responses, fn(response) {
+    should.be_true(string.ends_with(response, "\nlocalhost /path key=value"))
+  })
+}
 
-  use asterisk <- promise.map(send_raw(
+pub fn absolute_request_target_test() {
+  use addr <- with_server([], fn(request, _info) {
+    promise.resolve(text_response(200, request.host <> " " <> request.path))
+  })
+
+  use response <- promise.map(send_raw(
+    addr,
+    "GET http://example.com/path HTTP/1.1\r\nHost: a/b\r\nConnection: close\r\n\r\n",
+  ))
+  should.be_true(string.ends_with(response, "\nexample.com /path"))
+}
+
+pub fn asterisk_request_target_test() {
+  use addr <- with_server([], fn(_request, _info) {
+    promise.resolve(text_response(200, ""))
+  })
+
+  use response <- promise.map(send_raw(
     addr,
     "OPTIONS * HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n",
   ))
-  should.be_true(string.starts_with(asterisk, "HTTP/1.1 200"))
+  should.be_true(string.starts_with(response, "HTTP/1.1 200"))
 }
 
 fn with_server(

@@ -1,4 +1,4 @@
-import amber/serve/response_body.{type ResponseBody}
+import amber/response_body.{type ResponseBody}
 import gleam/http/response.{type Response}
 import gossamer/web_socket.{type WebSocket}
 

@@ -1,7 +1,7 @@
 import amber
 import amber/error
+import amber/response_body
 import amber/serve
-import amber/serve/response_body
 import amber/serve/serve_option
 import amber/upgrade_web_socket_option.{type UpgradeWebSocketOption}
 import gleam/fetch

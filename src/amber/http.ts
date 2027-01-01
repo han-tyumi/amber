@@ -1,4 +1,4 @@
-import * as $responseBody from "$/amber/amber/serve/response_body.mjs";
+import * as $responseBody from "$/amber/amber/response_body.mjs";
 import type { FetchBody$ } from "$/gleam_fetch/gleam/fetch.mjs";
 import * as $http from "$/gleam_http/gleam/http.mjs";
 import * as $request from "$/gleam_http/gleam/http/request.mjs";
@@ -12,18 +12,43 @@ import { fromBitArrayReadable } from "~/utils/stream.ts";
 const switchingProtocolsStatus = 101;
 const nullBodyStatuses = [204, 205, 304];
 const decompressedEncodings = ["gzip", "br"];
+const urlDelimiters = /[/?#@\\]/;
 
 function toMethod(method: string): $http.Method$ {
   return unwrap($http.parse_method(method), $http.Method$Other(method));
 }
 
 /**
- * Parses the URL of a request. Deno builds it from the `Host` header as sent,
- * so `localhost` stands in for a host that cannot be parsed.
+ * Decodes a header value, which holds one character per byte, as UTF-8.
+ */
+function decodeHeader(value: string): string {
+  return new TextDecoder("utf-8", { ignoreBOM: true }).decode(
+    Uint8Array.from(value, (character) => character.charCodeAt(0)),
+  );
+}
+
+/**
+ * Parses the URL of a request. Deno builds it by putting the `Host` header in
+ * front of the path without checking it, so `localhost` stands in for a host
+ * that would change the path or cannot be parsed.
  */
 function toUrl(request: Request): URL {
-  return URL.parse(request.url) ??
-    new URL(request.url.replace(/(?<=^https?:\/\/)[^/?]*/, "localhost"));
+  const { url } = request;
+  const host = request.headers.get("host") ?? "";
+
+  if (urlDelimiters.test(host)) {
+    const prefix = `${url.slice(0, url.indexOf("//"))}//`;
+    const decodedHost = decodeHeader(host);
+
+    // An absolute request target is used instead of the `Host` header.
+    if (url.startsWith(`${prefix}${decodedHost}/`)) {
+      const path = url.slice(prefix.length + decodedHost.length);
+      return new URL(`${prefix}localhost${path}`);
+    }
+  }
+
+  return URL.parse(url) ??
+    new URL(url.replace(/(?<=^https?:\/\/)[^/?]*/, "localhost"));
 }
 
 /**

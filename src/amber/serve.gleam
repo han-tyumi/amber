@@ -1,6 +1,6 @@
 import amber/error.{type Error}
 import amber/net_addr.{type NetAddr}
-import amber/serve/response_body.{type ResponseBody}
+import amber/response_body.{type ResponseBody}
 import amber/serve/serve_handler_info.{type ServeHandlerInfo}
 import amber/serve/serve_option.{type ServeOption}
 import gleam/dynamic.{type Dynamic}
@@ -9,6 +9,7 @@ import gleam/http/request.{type Request}
 import gleam/http/response.{type Response, Response}
 import gleam/javascript/promise.{type Promise}
 import gleam/result
+import gossamer/stream/readable_stream.{type ReadableStream}
 
 @external(javascript, "./serve.type.ts", "HttpServer$")
 pub type HttpServer
@@ -44,8 +45,9 @@ pub fn shutdown(server: HttpServer) -> Promise(Result(Nil, Error))
 ///
 /// Read the body of a request with [`read_text_body`](#read_text_body),
 /// [`read_bytes_body`](#read_bytes_body) or
-/// [`read_json_body`](#read_json_body). The host of a request is `localhost`
-/// when its `Host` header is malformed.
+/// [`read_json_body`](#read_json_body), or as it arrives with
+/// [`stream_body`](#stream_body). The host of a request is `localhost` when its
+/// `Host` header is malformed.
 ///
 /// ## Examples
 ///
@@ -135,6 +137,37 @@ pub fn read_json_body(
 ) -> Promise(Result(Request(Dynamic), FetchError)) {
   read_body(request, fetch.read_json_body)
 }
+
+/// Streams the body of a request as it arrives, without holding all of it in
+/// memory. The stream is empty if the request has no body, and fails if the
+/// connection does.
+///
+/// Returns `Error(UnableToReadBody)` if the body has already been read, or is
+/// being read.
+///
+/// ## Examples
+///
+/// ```gleam
+/// serve.serve(fn(request, _info) {
+///   let assert Ok(upload) = serve.stream_body(request)
+///   let assert Ok(file) = amber.create_sync("upload.bin")
+///   use result <- promise.map(readable_stream.pipe_to(
+///     upload,
+///     fs_file.writable(file),
+///     with: readable_stream.pipe_options(),
+///   ))
+///   let status = case result {
+///     Ok(_) -> 201
+///     Error(_) -> 500
+///   }
+///   response.new(status) |> response.set_body(response_body.Text(""))
+/// })
+/// ```
+///
+@external(javascript, "./serve.ffi.mjs", "stream_body")
+pub fn stream_body(
+  request: Request(FetchBody),
+) -> Result(ReadableStream(BitArray), FetchError)
 
 fn read_body(
   request: Request(FetchBody),
